@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SYS_FAN fan curves - OMV</title>
+<title>SYS_FAN fan curves</title>
 <style>
   :root{
     --bg:#f4f6f9; --card:#fff; --ink:#1f2733; --muted:#7b8794;
@@ -50,39 +50,118 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>SYS_FAN fan curves</h1>
-  <p class="sub">Two independent curves: one for the CPU and one for the hottest disk.
-     The resulting duty cycle is the maximum of both. Drag points with the mouse,
-     click on an empty area to add a point, double-click a point to remove it.</p>
+  <h1 id="title"></h1>
+  <p class="sub" id="subtitle"></p>
 
   <div class="card">
     <div class="tabs">
-      <button class="tab active" data-curve="cpu">CPU</button>
-      <button class="tab" data-curve="disk">Disks</button>
+      <button class="tab active" data-curve="cpu" id="tabCpu"></button>
+      <button class="tab" data-curve="disk" id="tabDisk"></button>
     </div>
 
     <svg id="chart" viewBox="0 0 900 460" role="img" aria-label="Fan curve chart"></svg>
     <div class="both" id="both"></div>
 
     <table id="tbl">
-      <thead><tr><th>Temperature, °C</th><th>Duty, %</th><th>Estimate, RPM</th><th></th></tr></thead>
+      <thead><tr>
+        <th id="colTemp"></th><th id="colDuty"></th><th id="colRpm"></th><th></th>
+      </tr></thead>
       <tbody></tbody>
     </table>
 
     <div class="toolbar">
-      <button class="primary" id="save">Save both curves</button>
-      <button id="reload">Reload from OMV</button>
-      <button id="reset">Reset this curve</button>
+      <button class="primary" id="save"></button>
+      <button id="reload"></button>
+      <button id="reset"></button>
       <span class="status" id="status"></span>
     </div>
-    <p class="hint">Reads and writes through the OMV RPC (<code>FanCtl.getSettings/setSettings</code>).
-       The service is restarted automatically after saving.</p>
+    <p class="hint" id="hint"></p>
   </div>
 </div>
 
 <script>
 (function () {
   "use strict";
+
+  /* ------------------------------------------------------------------ i18n */
+  var STRINGS = {
+    en: {
+      title: "SYS_FAN fan curves",
+      sub: "Two independent curves: one for the CPU and one for the hottest disk. " +
+           "The resulting duty cycle is the maximum of both. Drag points with the mouse, " +
+           "click on an empty area to add a point, double-click a point to remove it.",
+      tabCpu: "CPU",
+      tabDisk: "Disks",
+      colTemp: "Temperature, °C",
+      colDuty: "Duty, %",
+      colRpm: "Estimate, RPM",
+      save: "Save both curves",
+      reload: "Reload from OMV",
+      reset: "Reset this curve",
+      hint: "Reads and writes through the OMV RPC (FanCtl.getSettings/setSettings). " +
+            "The service is restarted automatically after saving.",
+      remove: "remove",
+      loading: "loading…",
+      loaded: "loaded from OMV",
+      saving: "saving…",
+      saved: "saved, the service has been restarted",
+      error: "error: ",
+      needTwo: "at least 2 points are required",
+      needTwoEach: "at least 2 points are required in each curve",
+      reference: "For reference (CPU/disks): ",
+      defaultCurve: "default curve (not saved)",
+      axisTemp: "temperature, °C",
+      axisDuty: "PWM duty"
+    },
+    ru: {
+      title: "Кривые оборотов SYS_FAN",
+      sub: "Две независимые кривые: по процессору и по максимальной температуре любого диска. " +
+           "Итоговая скважность — максимум из двух. Тяни точки мышью, клик по пустому полю " +
+           "добавляет точку, двойной клик по точке удаляет.",
+      tabCpu: "Процессор",
+      tabDisk: "Диски",
+      colTemp: "Температура, °C",
+      colDuty: "Скважность, %",
+      colRpm: "Оценка, RPM",
+      save: "Сохранить обе кривые",
+      reload: "Обновить из OMV",
+      reset: "Типовая для этой вкладки",
+      hint: "Чтение и запись через OMV RPC (FanCtl.getSettings/setSettings). " +
+            "После сохранения сервис перезапускается автоматически.",
+      remove: "удалить",
+      loading: "загрузка…",
+      loaded: "загружено из OMV",
+      saving: "сохранение…",
+      saved: "сохранено, сервис перезапущен",
+      error: "ошибка: ",
+      needTwo: "нужно минимум 2 точки",
+      needTwoEach: "нужно минимум 2 точки в каждой кривой",
+      reference: "Для справки (CPU/диски): ",
+      defaultCurve: "типовая кривая (не сохранено)",
+      axisTemp: "температура, °C",
+      axisDuty: "скважность ШИМ"
+    }
+  };
+  var LANG = (navigator.language || navigator.userLanguage || "en")
+    .toLowerCase().indexOf("ru") === 0 ? "ru" : "en";
+  var T = STRINGS[LANG];
+  function t(key) { return T[key] || STRINGS.en[key] || key; }
+
+  document.documentElement.lang = LANG;
+  document.title = t("title");
+  document.getElementById("title").textContent = t("title");
+  document.getElementById("subtitle").textContent = t("sub");
+  document.getElementById("tabCpu").textContent = t("tabCpu");
+  document.getElementById("tabDisk").textContent = t("tabDisk");
+  document.getElementById("colTemp").textContent = t("colTemp");
+  document.getElementById("colDuty").textContent = t("colDuty");
+  document.getElementById("colRpm").textContent = t("colRpm");
+  document.getElementById("save").textContent = t("save");
+  document.getElementById("reload").textContent = t("reload");
+  document.getElementById("reset").textContent = t("reset");
+  document.getElementById("hint").textContent = t("hint");
+
+  /* ------------------------------------------------------------------ chart */
   var SVGNS = "http://www.w3.org/2000/svg";
   var W = 900, H = 460, M = { l: 62, r: 22, t: 18, b: 44 };
   var Y0 = 0, Y1 = 100;
@@ -93,6 +172,7 @@
   };
   var XRANGE = { cpu: [30, 85], disk: [25, 75] };
 
+  // measured duty -> RPM dependency of the reference fan
   var RPM = [[0,763],[64,763],[102,847],[128,1063],[180,1815],[229,2301],[255,2309]];
 
   var svg = document.getElementById("chart");
@@ -119,48 +199,50 @@
     return RPM[RPM.length-1][1];
   }
 
-  function sx(t) { return M.l + (t - x0()) / (x1() - x0()) * (W - M.l - M.r); }
-  function sy(p) { return H - M.b - (p - Y0) / (Y1 - Y0) * (H - M.t - M.b); }
+  function sx(v) { return M.l + (v - x0()) / (x1() - x0()) * (W - M.l - M.r); }
+  function sy(v) { return H - M.b - (v - Y0) / (Y1 - Y0) * (H - M.t - M.b); }
   function tx(x) { return x0() + (x - M.l) / (W - M.l - M.r) * (x1() - x0()); }
   function ty(y) { return Y0 + (H - M.b - y) / (H - M.t - M.b) * (Y1 - Y0); }
 
   function el(name, attrs) {
-    var e = document.createElementNS(SVGNS, name);
-    for (var k in attrs) e.setAttribute(k, attrs[k]);
-    return e;
+    var node = document.createElementNS(SVGNS, name);
+    for (var key in attrs) node.setAttribute(key, attrs[key]);
+    return node;
   }
 
-  function dutyAt(points, t) {
-    var s = points.slice().sort(function (a, b) { return a.t - b.t; });
-    for (var i = 0; i < s.length; i++) if (t < s[i].t) return s[i].d;
-    return s.length ? s[s.length - 1].d : 0;
+  function dutyAt(points, temperature) {
+    var sorted = points.slice().sort(function (a, b) { return a.t - b.t; });
+    for (var i = 0; i < sorted.length; i++) {
+      if (temperature < sorted[i].t) return sorted[i].d;
+    }
+    return sorted.length ? sorted[sorted.length - 1].d : 0;
   }
 
   function draw() {
     while (svg.firstChild) svg.removeChild(svg.firstChild);
-    var g = el("g", {});
-    for (var t = Math.ceil(x0() / 5) * 5; t <= x1(); t += 5) {
-      g.appendChild(el("line", {x1:sx(t), y1:sy(0), x2:sx(t), y2:sy(100), "class":"grid"}));
-      var tickX = el("text", {x:sx(t), y:H-M.b+18, "text-anchor":"middle", "class":"tick"});
-      tickX.textContent = t;
-      g.appendChild(tickX);
+    var group = el("g", {});
+    for (var gridTemp = Math.ceil(x0() / 5) * 5; gridTemp <= x1(); gridTemp += 5) {
+      group.appendChild(el("line", {x1:sx(gridTemp), y1:sy(0), x2:sx(gridTemp), y2:sy(100), "class":"grid"}));
+      var tickX = el("text", {x:sx(gridTemp), y:H-M.b+18, "text-anchor":"middle", "class":"tick"});
+      tickX.textContent = gridTemp;
+      group.appendChild(tickX);
     }
-    for (var p = 0; p <= 100; p += 10) {
-      g.appendChild(el("line", {x1:sx(x0()), y1:sy(p), x2:sx(x1()), y2:sy(p), "class":"grid"}));
-      var tickY = el("text", {x:M.l-10, y:sy(p)+4, "text-anchor":"end", "class":"tick"});
-      tickY.textContent = p + "%";
-      g.appendChild(tickY);
+    for (var dutyTick = 0; dutyTick <= 100; dutyTick += 10) {
+      group.appendChild(el("line", {x1:sx(x0()), y1:sy(dutyTick), x2:sx(x1()), y2:sy(dutyTick), "class":"grid"}));
+      var tickY = el("text", {x:M.l-10, y:sy(dutyTick)+4, "text-anchor":"end", "class":"tick"});
+      tickY.textContent = dutyTick + "%";
+      group.appendChild(tickY);
     }
-    g.appendChild(el("line", {x1:sx(x0()), y1:sy(0), x2:sx(x1()), y2:sy(0), "class":"axis"}));
-    g.appendChild(el("line", {x1:sx(x0()), y1:sy(0), x2:sx(x0()), y2:sy(100), "class":"axis"}));
+    group.appendChild(el("line", {x1:sx(x0()), y1:sy(0), x2:sx(x1()), y2:sy(0), "class":"axis"}));
+    group.appendChild(el("line", {x1:sx(x0()), y1:sy(0), x2:sx(x0()), y2:sy(100), "class":"axis"}));
 
     var xLabel = el("text", {x:(sx(x0())+sx(x1()))/2, y:H-8, "text-anchor":"middle", "class":"lbl"});
-    xLabel.textContent = "temperature, °C";
-    g.appendChild(xLabel);
+    xLabel.textContent = t("axisTemp");
+    group.appendChild(xLabel);
     var yLabel = el("text", {x:16, y:(sy(0)+sy(100))/2, "text-anchor":"middle", "class":"lbl",
                              transform:"rotate(-90 16 " + ((sy(0)+sy(100))/2) + ")"});
-    yLabel.textContent = "PWM duty";
-    g.appendChild(yLabel);
+    yLabel.textContent = t("axisDuty");
+    group.appendChild(yLabel);
 
     var points = cur();
     if (points.length) {
@@ -175,8 +257,8 @@
       }
       line += "H " + sx(x1());
       area += "H " + sx(x1()) + " L " + sx(x1()) + " " + sy(0) + " Z";
-      g.appendChild(el("path", {d: area, "class": "area"}));
-      g.appendChild(el("path", {d: line, "class": "curve"}));
+      group.appendChild(el("path", {d: area, "class": "area"}));
+      group.appendChild(el("path", {d: line, "class": "curve"}));
 
       points.forEach(function (point, index) {
         var circle = el("circle", {cx:sx(point.t), cy:sy(point.d), r:8,
@@ -184,10 +266,10 @@
         circle.dataset.idx = index;
         circle.addEventListener("pointerdown", onDown);
         circle.addEventListener("dblclick", onDbl);
-        g.appendChild(circle);
+        group.appendChild(circle);
       });
     }
-    svg.appendChild(g);
+    svg.appendChild(group);
     updateSummary();
   }
 
@@ -198,7 +280,7 @@
         Math.round(dutyAt(curves.cpu, temperature)) + "/" +
         Math.round(dutyAt(curves.disk, temperature)) + "%");
     });
-    bothEl.textContent = "For reference (CPU/disks): " + parts.join("   ");
+    bothEl.textContent = t("reference") + parts.join("   ");
   }
 
   function svgPoint(event) {
@@ -241,7 +323,7 @@
 
   function onDbl(event) {
     event.stopPropagation();
-    if (cur().length <= 2) { setStatus("at least 2 points are required", true); return; }
+    if (cur().length <= 2) { setStatus(t("needTwo"), true); return; }
     cur().splice(parseInt(event.target.dataset.idx, 10), 1);
     draw(); syncTable();
   }
@@ -277,7 +359,7 @@
         "<td><input type='number' step='0.5' value='" + point.t + "' data-i='" + i + "' data-k='t'></td>" +
         "<td><input type='number' step='1' min='0' max='100' value='" + point.d + "' data-i='" + i + "' data-k='d'></td>" +
         "<td>" + rpmOf(Math.round(point.d * 255 / 100)) + " RPM</td>" +
-        "<td><button data-del='" + i + "'>remove</button></td>";
+        "<td><button data-del='" + i + "'>" + t("remove") + "</button></td>";
       tbody.appendChild(row);
     });
     tbody.querySelectorAll("input").forEach(function (input) {
@@ -292,7 +374,7 @@
     });
     tbody.querySelectorAll("button[data-del]").forEach(function (button) {
       button.addEventListener("click", function () {
-        if (cur().length <= 2) { setStatus("at least 2 points are required", true); return; }
+        if (cur().length <= 2) { setStatus(t("needTwo"), true); return; }
         cur().splice(+button.dataset.del, 1);
         normalize(); draw(); syncTable();
       });
@@ -350,7 +432,7 @@
   }
 
   function load() {
-    setStatus("loading…");
+    setStatus(t("loading"));
     rpc("getSettings").then(function (settingsFromServer) {
       settings = settingsFromServer;
       curves.cpu = parseCurve(settings.curve || DEFAULTS.cpu);
@@ -358,9 +440,9 @@
       if (!curves.cpu.length) curves.cpu = parseCurve(DEFAULTS.cpu);
       if (!curves.disk.length) curves.disk = parseCurve(DEFAULTS.disk);
       draw(); syncTable();
-      setStatus("loaded from OMV");
+      setStatus(t("loaded"));
     }).catch(function (error) {
-      setStatus("error: " + error.message, true);
+      setStatus(t("error") + error.message, true);
     });
   }
 
@@ -377,19 +459,19 @@
 
   document.getElementById("save").addEventListener("click", function () {
     if (curves.cpu.length < 2 || curves.disk.length < 2) {
-      setStatus("at least 2 points are required in each curve", true); return;
+      setStatus(t("needTwoEach"), true); return;
     }
-    var button = this; button.disabled = true; setStatus("saving…");
+    var button = this; button.disabled = true; setStatus(t("saving"));
     var payload = Object.assign({}, settings, {
       curve: toCurve(curves.cpu),
       curve_disk: toCurve(curves.disk)
     });
     rpc("setSettings", payload).then(function (updated) {
       settings = updated;
-      setStatus("saved, the service has been restarted");
+      setStatus(t("saved"));
       button.disabled = false;
     }).catch(function (error) {
-      setStatus("error: " + error.message, true);
+      setStatus(t("error") + error.message, true);
       button.disabled = false;
     });
   });
@@ -398,7 +480,7 @@
   document.getElementById("reset").addEventListener("click", function () {
     curves[active] = parseCurve(DEFAULTS[active]);
     draw(); syncTable();
-    setStatus("default curve for " + (active === "cpu" ? "CPU" : "disks") + " (not saved)");
+    setStatus(t("defaultCurve"));
   });
 
   load();

@@ -36,6 +36,10 @@ install: all
 	install -m 0644 omv/usr/share/openmediavault/engined/rpc/fanctl.inc \
 		$(OMV_SHARE)/engined/rpc/fanctl.inc
 
+	install -d $(OMV_SHARE)/locale/ru_RU
+	install -m 0644 omv/usr/share/openmediavault/locale/ru_RU/openmediavault-fanctl.po \
+		$(OMV_SHARE)/locale/ru_RU/openmediavault-fanctl.po
+
 	install -d $(WB)/component.d $(WB)/dashboard.d $(WB)/navigation.d $(WB)/route.d
 	install -m 0644 omv/usr/share/openmediavault/workbench/component.d/omv-services-fanctl-settings-form-page.yaml \
 		$(WB)/component.d/

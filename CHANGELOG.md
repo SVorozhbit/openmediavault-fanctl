@@ -23,4 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   dashboard widgets and a graphical curve editor (`/fanctl-curve.html`).
 * Fail-safe behaviour: BIOS automatic mode is restored on any fatal error or
   service stop, beeper registers are restored on exit.
+* A missing tachometer signal is no longer treated as a failure: the daemon
+  keeps monitoring and takes over again when the fan reports a speed.
 * Rotation of `/var/log/fanctl.log` and a `force-smart` diagnostic hook.
+* Russian localization (`ru_RU`) for the OMV page, widgets and curve editor;
+  the UI follows the browser/system language.

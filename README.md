@@ -37,6 +37,29 @@ without loading any kernel module.
   automatic fan control, so the fan keeps spinning even if the daemon dies.
 * **Everything is configurable in the OMV UI** — a settings page, three
   dashboard widgets and a graphical curve editor.
+* **Localized** — the OMV page, widgets and the curve editor follow the
+  browser/system language (English and Russian are included).
+
+## Localization
+
+The web UI strings are plain gettext `msgid`s; the bundled translations live in
+`omv/usr/share/openmediavault/locale/<lang>/openmediavault-fanctl.po` and are
+merged into the OMV language files by `omv-mkworkbench i18n` (the package
+post-install step does this automatically).
+
+Currently included: `en` (source strings) and `ru_RU`.
+
+To add a language, copy the `.po` to a new locale directory, translate the
+`msgstr` entries and run:
+
+```sh
+sudo omv-mkworkbench i18n
+sudo systemctl restart openmediavault-engined
+```
+
+The dashboard widgets and the curve editor are not rendered by the OMV
+workbench, so they translate their own strings from the browser locale
+(`Accept-Language` on the server side, `navigator.language` on the client).
 
 ## Requirements
 

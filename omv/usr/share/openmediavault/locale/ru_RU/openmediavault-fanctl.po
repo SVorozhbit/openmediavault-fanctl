@@ -1,0 +1,178 @@
+# Russian translation for openmediavault-fanctl.
+# This file is distributed under the same license as the openmediavault-fanctl package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: openmediavault-fanctl 0.1.0\n"
+"Report-Msgid-Bugs-To: https://github.com/SVorozhbit/openmediavault-fanctl/issues\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: ru_RU\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "Fan control"
+msgstr "Управление вентилятором"
+
+msgid "Enable software fan control"
+msgstr "Включить программное управление"
+
+msgid "When disabled the fan stays on the BIOS curve and the service only monitors."
+msgstr "Если выключено, вентилятор работает по кривой BIOS, а сервис только наблюдает."
+
+msgid "CPU fan curve"
+msgstr "Кривая по процессору"
+
+msgid "Disk fan curve"
+msgstr "Кривая по дискам"
+
+msgid ""
+"Same format, evaluated against the hottest disk. The resulting duty is the "
+"maximum of both curves."
+msgstr ""
+"Тот же формат, считается по максимальной температуре дисков. Итоговая "
+"скважность — максимум из двух кривых."
+
+msgid "Hysteresis, °C"
+msgstr "Гистерезис, °C"
+
+msgid ""
+"The duty is reduced only after the temperature falls this much below the "
+"threshold."
+msgstr ""
+"Скважность снижается только после того, как температура опустится ниже "
+"порога на эту величину."
+
+msgid "Emergency temperature, °C"
+msgstr "Аварийная температура, °C"
+
+msgid "Above this temperature the fan is forced to 100 %."
+msgstr "Выше этой температуры вентилятор принудительно включается на 100 %."
+
+msgid "Minimum RPM"
+msgstr "Минимальные обороты, RPM"
+
+msgid "The fan is considered dead below this speed."
+msgstr "Ниже этих оборотов вентилятор считается неисправным."
+
+msgid "Disks"
+msgstr "Диски"
+
+msgid ""
+"auto - every fixed /dev/sd* device, or a comma separated list such as "
+"/dev/sda,/dev/sdb"
+msgstr ""
+"auto — все несъёмные /dev/sd*, либо список через запятую, например "
+"/dev/sda,/dev/sdb"
+
+msgid "Temperature poll interval, s"
+msgstr "Период опроса температур, с"
+
+msgid "Disk poll interval, s"
+msgstr "Период опроса дисков, с"
+
+msgid ""
+"Disks are queried only while they are already active; sleeping disks are "
+"never woken up."
+msgstr ""
+"Диски опрашиваются только когда они уже активны; спящие диски не будятся."
+
+msgid "Sleep state check interval, s"
+msgstr "Период проверки сна дисков, с"
+
+msgid "How often to check whether a disk has spun down (hdparm -C, does not wake it)."
+msgstr "Как часто проверять, не уснул ли диск (hdparm -C, диск не будится)."
+
+msgid "Minimum change interval, s"
+msgstr "Минимальный интервал изменения, с"
+
+msgid "Thermal alarm and siren"
+msgstr "Тепловая тревога и сирена"
+
+msgid "Enable thermal alarm"
+msgstr "Включить тепловую тревогу"
+
+msgid "CPU alarm temperature, °C"
+msgstr "Порог тревоги по процессору, °C"
+
+msgid "Disk alarm temperature, °C"
+msgstr "Порог тревоги по дискам, °C"
+
+msgid "Alarm hysteresis, °C"
+msgstr "Гистерезис снятия тревоги, °C"
+
+msgid "Enable the siren (system beeper)"
+msgstr "Включить сирену (системный бипер)"
+
+msgid "The system PC speaker is used first; the IT8625E beeper is a fallback."
+msgstr "Сначала используется системный PC-спикер, бипер IT8625E — резервный."
+
+msgid "Siren frequency, Hz"
+msgstr "Частота сирены, Гц"
+
+msgid "Siren on time, ms"
+msgstr "Длительность сигнала, мс"
+
+msgid "Siren off time, ms"
+msgstr "Длительность паузы, мс"
+
+msgid "Disk health alarm (SMART)"
+msgstr "Тревога по здоровью дисков (SMART)"
+
+msgid "Enable SMART alarm"
+msgstr "Включить тревогу по SMART"
+
+msgid ""
+"Triggers on SMART FAILED, FAILING_NOW attributes and on the limits below. "
+"Checked together with the temperature poll, sleeping disks are not woken up."
+msgstr ""
+"Срабатывает при SMART FAILED, атрибутах FAILING_NOW и превышении порогов "
+"ниже. Проверяется вместе с опросом температур, спящие диски не будятся."
+
+msgid "Reallocated_Sector_Ct limit"
+msgstr "Порог Reallocated_Sector_Ct"
+
+msgid "Current_Pending_Sector limit"
+msgstr "Порог Current_Pending_Sector"
+
+msgid "-1 disables this check"
+msgstr "-1 отключает проверку"
+
+msgid "SMART siren on time, ms"
+msgstr "SMART-сигнал, мс"
+
+msgid "SMART siren off time, ms"
+msgstr "SMART-пауза, мс"
+
+msgid "Test siren - overheating"
+msgstr "Тест сирены — перегрев"
+
+msgid "Test siren - SMART"
+msgstr "Тест сирены — SMART"
+
+msgid "Fan 100 % for 10 s"
+msgstr "Вентилятор 100 % на 10 с"
+
+msgid "Fan 0 % for 10 s"
+msgstr "Вентилятор 0 % на 10 с"
+
+msgid "Fan Control"
+msgstr "Вентилятор"
+
+msgid "SYS_FAN speed, CPU and disk temperatures, thermal alarm state."
+msgstr "Обороты SYS_FAN, температуры процессора и дисков, состояние тревоги."
+
+msgid "SYS_FAN, RPM"
+msgstr "SYS_FAN, об/мин"
+
+msgid "System fan speed reported by the IT8625E tachometer."
+msgstr "Обороты системного вентилятора по тахометру IT8625E."
+
+msgid "RPM"
+msgstr "об/мин"
+
+msgid "Disk SMART"
+msgstr "SMART дисков"
+
+msgid "Disk health reported by SMART, using the thresholds configured in fanctl."
+msgstr "Состояние здоровья дисков по SMART с порогами из настроек fanctl."
