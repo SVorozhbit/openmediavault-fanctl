@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SYS_FAN fan curves - OMV</title>
+<style>
+  :root{
+    --bg:#f4f6f9; --card:#fff; --ink:#1f2733; --muted:#7b8794;
+    --line:#e3e8ef; --accent:#2d8cf0; --accent2:#19be6b; --danger:#ff3b30;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+       background:var(--bg);color:var(--ink)}
+  .wrap{max-width:1000px;margin:0 auto;padding:22px 18px 40px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+        padding:16px 16px 12px;box-shadow:0 1px 2px rgba(16,24,40,.04);margin-bottom:16px}
+  .tabs{display:flex;gap:6px;margin-bottom:12px}
+  .tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 16px;
+       cursor:pointer;font:inherit;color:var(--ink)}
+  .tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  svg{width:100%;height:auto;display:block;touch-action:none;cursor:crosshair}
+  .grid{stroke:#eef2f7;stroke-width:1}
+  .axis{stroke:#cbd5e1;stroke-width:1.2}
+  .tick{fill:#94a3b8;font-size:11px}
+  .lbl{fill:#64748b;font-size:12px}
+  .curve{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round}
+  .area{fill:rgba(45,140,240,.10)}
+  .pt{fill:var(--accent);stroke:#fff;stroke-width:2;cursor:grab}
+  .pt.drag{fill:var(--danger);cursor:grabbing}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  button{font:inherit;border-radius:8px;border:1px solid var(--line);background:#fff;
+         padding:8px 14px;cursor:pointer;color:var(--ink)}
+  button:hover{border-color:#c7d2fe}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:#1f7ae0}
+  button:disabled{opacity:.55;cursor:default}
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
+  th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+  th{color:var(--muted);font-weight:500}
+  input[type=number]{width:74px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;font:inherit}
+  .status{margin-left:auto;color:var(--muted);min-height:20px}
+  .ok{color:var(--accent2)} .err{color:var(--danger)}
+  .hint{color:var(--muted);font-size:12.5px;margin-top:10px}
+  code{background:#f1f5f9;padding:1px 5px;border-radius:4px;font-size:12.5px}
+  .both{color:var(--muted);font-size:12.5px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>SYS_FAN fan curves</h1>
+  <p class="sub">Two independent curves: one for the CPU and one for the hottest disk.
+     The resulting duty cycle is the maximum of both. Drag points with the mouse,
+     click on an empty area to add a point, double-click a point to remove it.</p>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" data-curve="cpu">CPU</button>
+      <button class="tab" data-curve="disk">Disks</button>
+    </div>
+
+    <svg id="chart" viewBox="0 0 900 460" role="img" aria-label="Fan curve chart"></svg>
+    <div class="both" id="both"></div>
+
+    <table id="tbl">
+      <thead><tr><th>Temperature, °C</th><th>Duty, %</th><th>Estimate, RPM</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table>
+
+    <div class="toolbar">
+      <button class="primary" id="save">Save both curves</button>
+      <button id="reload">Reload from OMV</button>
+      <button id="reset">Reset this curve</button>
+      <span class="status" id="status"></span>
+    </div>
+    <p class="hint">Reads and writes through the OMV RPC (<code>FanCtl.getSettings/setSettings</code>).
+       The service is restarted automatically after saving.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var W = 900, H = 460, M = { l: 62, r: 22, t: 18, b: 44 };
+  var Y0 = 0, Y1 = 100;
+
+  var DEFAULTS = {
+    cpu:  "40:0x40,45:0x66,50:0x80,55:0x99,60:0xB4,65:0xCC,70:0xE5,75:0xFF",
+    disk: "35:0x40,40:0x66,45:0x80,50:0x99,55:0xB4,60:0xCC,65:0xE5"
+  };
+  var XRANGE = { cpu: [30, 85], disk: [25, 75] };
+
+  var RPM = [[0,763],[64,763],[102,847],[128,1063],[180,1815],[229,2301],[255,2309]];
+
+  var svg = document.getElementById("chart");
+  var tbody = document.querySelector("#tbl tbody");
+  var statusEl = document.getElementById("status");
+  var bothEl = document.getElementById("both");
+  var curves = { cpu: [], disk: [] };
+  var active = "cpu";
+  var settings = null;
+  var dragIdx = -1;
+
+  function cur() { return curves[active]; }
+  function x0() { return XRANGE[active][0]; }
+  function x1() { return XRANGE[active][1]; }
+
+  function rpmOf(duty) {
+    for (var i = 1; i < RPM.length; i++) {
+      if (duty <= RPM[i][0]) {
+        var a = RPM[i-1], b = RPM[i];
+        var k = (duty - a[0]) / Math.max(1, (b[0] - a[0]));
+        return Math.round(a[1] + k * (b[1] - a[1]));
+      }
+    }
+    return RPM[RPM.length-1][1];
+  }
+
+  function sx(t) { return M.l + (t - x0()) / (x1() - x0()) * (W - M.l - M.r); }
+  function sy(p) { return H - M.b - (p - Y0) / (Y1 - Y0) * (H - M.t - M.b); }
+  function tx(x) { return x0() + (x - M.l) / (W - M.l - M.r) * (x1() - x0()); }
+  function ty(y) { return Y0 + (H - M.b - y) / (H - M.t - M.b) * (Y1 - Y0); }
+
+  function el(name, attrs) {
+    var e = document.createElementNS(SVGNS, name);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  function dutyAt(points, t) {
+    var s = points.slice().sort(function (a, b) { return a.t - b.t; });
+    for (var i = 0; i < s.length; i++) if (t < s[i].t) return s[i].d;
+    return s.length ? s[s.length - 1].d : 0;
+  }
+
+  function draw() {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var g = el("g", {});
+    for (var t = Math.ceil(x0() / 5) * 5; t <= x1(); t += 5) {
+      g.appendChild(el("line", {x1:sx(t), y1:sy(0), x2:sx(t), y2:sy(100), "class":"grid"}));
+      var tickX = el("text", {x:sx(t), y:H-M.b+18, "text-anchor":"middle", "class":"tick"});
+      tickX.textContent = t;
+      g.appendChild(tickX);
+    }
+    for (var p = 0; p <= 100; p += 10) {
+      g.appendChild(el("line", {x1:sx(x0()), y1:sy(p), x2:sx(x1()), y2:sy(p), "class":"grid"}));
+      var tickY = el("text", {x:M.l-10, y:sy(p)+4, "text-anchor":"end", "class":"tick"});
+      tickY.textContent = p + "%";
+      g.appendChild(tickY);
+    }
+    g.appendChild(el("line", {x1:sx(x0()), y1:sy(0), x2:sx(x1()), y2:sy(0), "class":"axis"}));
+    g.appendChild(el("line", {x1:sx(x0()), y1:sy(0), x2:sx(x0()), y2:sy(100), "class":"axis"}));
+
+    var xLabel = el("text", {x:(sx(x0())+sx(x1()))/2, y:H-8, "text-anchor":"middle", "class":"lbl"});
+    xLabel.textContent = "temperature, °C";
+    g.appendChild(xLabel);
+    var yLabel = el("text", {x:16, y:(sy(0)+sy(100))/2, "text-anchor":"middle", "class":"lbl",
+                             transform:"rotate(-90 16 " + ((sy(0)+sy(100))/2) + ")"});
+    yLabel.textContent = "PWM duty";
+    g.appendChild(yLabel);
+
+    var points = cur();
+    if (points.length) {
+      var sorted = points.slice().sort(function (a, b) { return a.t - b.t; });
+      var line = "M " + sx(x0()) + " " + sy(sorted[0].d) + " ";
+      var area = "M " + sx(x0()) + " " + sy(0) + " L " + sx(x0()) + " " + sy(sorted[0].d) + " ";
+      for (var i = 0; i < sorted.length; i++) {
+        line += "H " + sx(sorted[i].t) + " ";
+        if (i + 1 < sorted.length) line += "V " + sy(sorted[i+1].d) + " ";
+        area += "H " + sx(sorted[i].t) + " ";
+        if (i + 1 < sorted.length) area += "V " + sy(sorted[i+1].d) + " ";
+      }
+      line += "H " + sx(x1());
+      area += "H " + sx(x1()) + " L " + sx(x1()) + " " + sy(0) + " Z";
+      g.appendChild(el("path", {d: area, "class": "area"}));
+      g.appendChild(el("path", {d: line, "class": "curve"}));
+
+      points.forEach(function (point, index) {
+        var circle = el("circle", {cx:sx(point.t), cy:sy(point.d), r:8,
+                                   "class":"pt" + (index === dragIdx ? " drag" : "")});
+        circle.dataset.idx = index;
+        circle.addEventListener("pointerdown", onDown);
+        circle.addEventListener("dblclick", onDbl);
+        g.appendChild(circle);
+      });
+    }
+    svg.appendChild(g);
+    updateSummary();
+  }
+
+  function updateSummary() {
+    var parts = [];
+    [25, 35, 45, 55, 65].forEach(function (temperature) {
+      parts.push(temperature + "°C → " +
+        Math.round(dutyAt(curves.cpu, temperature)) + "/" +
+        Math.round(dutyAt(curves.disk, temperature)) + "%");
+    });
+    bothEl.textContent = "For reference (CPU/disks): " + parts.join("   ");
+  }
+
+  function svgPoint(event) {
+    var point = svg.createSVGPoint();
+    point.x = event.clientX; point.y = event.clientY;
+    return point.matrixTransform(svg.getScreenCTM().inverse());
+  }
+
+  function onDown(event) {
+    event.preventDefault();
+    dragIdx = parseInt(event.target.dataset.idx, 10);
+    event.target.setPointerCapture(event.pointerId);
+    event.target.addEventListener("pointermove", onMove);
+    event.target.addEventListener("pointerup", onUp);
+    draw();
+  }
+
+  function onMove(event) {
+    if (dragIdx < 0) return;
+    var point = svgPoint(event);
+    var temperature = Math.round(tx(point.x) * 2) / 2;
+    var duty = Math.round(ty(point.y) / 5) * 5;
+    temperature = Math.min(x1(), Math.max(x0(), temperature));
+    duty = Math.min(100, Math.max(0, duty));
+    cur()[dragIdx].t = temperature;
+    cur()[dragIdx].d = duty;
+    draw();
+    syncTable();
+  }
+
+  function onUp(event) {
+    if (dragIdx < 0) return;
+    event.target.removeEventListener("pointermove", onMove);
+    event.target.removeEventListener("pointerup", onUp);
+    dragIdx = -1;
+    normalize();
+    draw();
+    syncTable();
+  }
+
+  function onDbl(event) {
+    event.stopPropagation();
+    if (cur().length <= 2) { setStatus("at least 2 points are required", true); return; }
+    cur().splice(parseInt(event.target.dataset.idx, 10), 1);
+    draw(); syncTable();
+  }
+
+  svg.addEventListener("click", function (event) {
+    if (event.target !== svg && event.target.tagName !== "path" &&
+        event.target.tagName !== "line") return;
+    var point = svgPoint(event);
+    var temperature = Math.round(tx(point.x) * 2) / 2;
+    var duty = Math.round(ty(point.y) / 5) * 5;
+    if (temperature < x0() || temperature > x1()) return;
+    cur().push({ t: temperature, d: Math.min(100, Math.max(0, duty)) });
+    normalize(); draw(); syncTable();
+  });
+
+  function normalize() {
+    var points = cur();
+    points.sort(function (a, b) { return a.t - b.t; });
+    for (var i = points.length - 1; i > 0; i--) {
+      if (points[i].t === points[i-1].t) points.splice(i, 1);
+    }
+  }
+
+  function syncTable() {
+    tbody.innerHTML = "";
+    var points = cur();
+    var order = points.map(function (_, i) { return i; });
+    order.sort(function (a, b) { return points[a].t - points[b].t; });
+    order.forEach(function (i) {
+      var point = points[i];
+      var row = document.createElement("tr");
+      row.innerHTML =
+        "<td><input type='number' step='0.5' value='" + point.t + "' data-i='" + i + "' data-k='t'></td>" +
+        "<td><input type='number' step='1' min='0' max='100' value='" + point.d + "' data-i='" + i + "' data-k='d'></td>" +
+        "<td>" + rpmOf(Math.round(point.d * 255 / 100)) + " RPM</td>" +
+        "<td><button data-del='" + i + "'>remove</button></td>";
+      tbody.appendChild(row);
+    });
+    tbody.querySelectorAll("input").forEach(function (input) {
+      input.addEventListener("change", function () {
+        var i = +input.dataset.i, key = input.dataset.k, value = parseFloat(input.value);
+        if (isNaN(value)) return;
+        if (key === "t") value = Math.min(x1(), Math.max(x0(), value));
+        else value = Math.min(100, Math.max(0, value));
+        cur()[i][key] = value;
+        normalize(); draw(); syncTable();
+      });
+    });
+    tbody.querySelectorAll("button[data-del]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        if (cur().length <= 2) { setStatus("at least 2 points are required", true); return; }
+        cur().splice(+button.dataset.del, 1);
+        normalize(); draw(); syncTable();
+      });
+    });
+  }
+
+  function setStatus(message, isError) {
+    statusEl.textContent = message || "";
+    statusEl.className = "status" + (isError ? " err" : " ok");
+  }
+
+  function xsrf() {
+    var match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : "";
+  }
+
+  function rpc(method, params) {
+    var headers = { "Content-Type": "application/json" };
+    var token = xsrf();
+    if (token) headers["X-XSRF-TOKEN"] = token;
+    return fetch("/rpc.php", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: headers,
+      body: JSON.stringify({ service: "FanCtl", method: method, params: params || {} })
+    }).then(function (response) { return response.json(); })
+      .then(function (payload) {
+        if (payload && payload.error) throw new Error(payload.error.message || "RPC error");
+        return payload.response;
+      });
+  }
+
+  function parseCurve(text) {
+    var result = [];
+    String(text || "").split(",").forEach(function (part) {
+      part = part.trim(); if (!part) return;
+      var fields = part.split(":");
+      if (fields.length !== 2) return;
+      var temperature = parseFloat(fields[0]);
+      var duty = fields[1].trim().toLowerCase().indexOf("0x") === 0
+        ? parseInt(fields[1], 16) : parseFloat(fields[1]);
+      if (!isNaN(temperature) && !isNaN(duty)) {
+        result.push({ t: temperature, d: Math.round(duty * 100 / 255) });
+      }
+    });
+    result.sort(function (a, b) { return a.t - b.t; });
+    return result;
+  }
+
+  function toCurve(points) {
+    return points.slice().sort(function (a, b) { return a.t - b.t; }).map(function (point) {
+      var duty = Math.round(point.d * 255 / 100);
+      return point.t + ":0x" + ("0" + duty.toString(16)).slice(-2).toUpperCase();
+    }).join(",");
+  }
+
+  function load() {
+    setStatus("loading…");
+    rpc("getSettings").then(function (settingsFromServer) {
+      settings = settingsFromServer;
+      curves.cpu = parseCurve(settings.curve || DEFAULTS.cpu);
+      curves.disk = parseCurve(settings.curve_disk || DEFAULTS.disk);
+      if (!curves.cpu.length) curves.cpu = parseCurve(DEFAULTS.cpu);
+      if (!curves.disk.length) curves.disk = parseCurve(DEFAULTS.disk);
+      draw(); syncTable();
+      setStatus("loaded from OMV");
+    }).catch(function (error) {
+      setStatus("error: " + error.message, true);
+    });
+  }
+
+  document.querySelectorAll(".tab").forEach(function (button) {
+    button.addEventListener("click", function () {
+      document.querySelectorAll(".tab").forEach(function (item) {
+        item.classList.remove("active");
+      });
+      button.classList.add("active");
+      active = button.dataset.curve;
+      draw(); syncTable();
+    });
+  });
+
+  document.getElementById("save").addEventListener("click", function () {
+    if (curves.cpu.length < 2 || curves.disk.length < 2) {
+      setStatus("at least 2 points are required in each curve", true); return;
+    }
+    var button = this; button.disabled = true; setStatus("saving…");
+    var payload = Object.assign({}, settings, {
+      curve: toCurve(curves.cpu),
+      curve_disk: toCurve(curves.disk)
+    });
+    rpc("setSettings", payload).then(function (updated) {
+      settings = updated;
+      setStatus("saved, the service has been restarted");
+      button.disabled = false;
+    }).catch(function (error) {
+      setStatus("error: " + error.message, true);
+      button.disabled = false;
+    });
+  });
+
+  document.getElementById("reload").addEventListener("click", load);
+  document.getElementById("reset").addEventListener("click", function () {
+    curves[active] = parseCurve(DEFAULTS[active]);
+    draw(); syncTable();
+    setStatus("default curve for " + (active === "cpu" ? "CPU" : "disks") + " (not saved)");
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

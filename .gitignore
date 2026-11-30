@@ -1,0 +1,26 @@
+# build artifacts
+src/fanreg
+*.o
+*.deb
+*.build
+*.buildinfo
+*.changes
+*.dsc
+*.tar.*
+
+# debian helper output
+debian/files
+debian/*.substvars
+debian/*.debhelper
+debian/.debhelper/
+debian/tmp/
+
+# python
+__pycache__/
+*.pyc
+
+# editors / os
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

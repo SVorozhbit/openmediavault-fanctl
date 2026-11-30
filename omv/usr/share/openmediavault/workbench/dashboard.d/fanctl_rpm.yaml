@@ -1,0 +1,28 @@
+version: "1.0"
+type: dashboard-widget
+data:
+  id: 3f6c1a52-9b71-4f2e-8a44-1d2c7f9b0e11
+  permissions:
+    role:
+      - admin
+      - user
+  title: _("SYS_FAN, RPM")
+  description: _("System fan speed reported by the IT8625E tachometer.")
+  type: chart
+  reloadPeriod: 10000
+  chart:
+    type: gauge
+    maxHeight: "150px"
+    min: 0
+    max: 2500
+    displayValue: true
+    request:
+      service: FanCtl
+      method: getRpm
+    label:
+      formatter: template
+      formatterConfig: "{{ value | tofixed(0) }} RPM"
+    dataConfig:
+      - label: _("RPM")
+        prop: rpm
+        backgroundColor: "#5dacdf"

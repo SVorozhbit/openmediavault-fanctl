@@ -1,0 +1,244 @@
+version: "1.0"
+type: component
+data:
+  name: omv-services-fanctl-settings-form-page
+  type: formPage
+  config:
+    request:
+      service: FanCtl
+      get:
+        method: getSettings
+      post:
+        method: setSettings
+    fields:
+      - type: divider
+        title: _("Fan control")
+      - type: checkbox
+        name: enabled
+        label: _("Enable software fan control")
+        hint: _("When disabled the fan stays on the BIOS curve and the service only monitors.")
+        value: true
+      - type: textInput
+        name: curve
+        label: _("CPU fan curve")
+        hint: "Format: temperature:duty pairs separated by commas. Duty is 0x00-0xFF or decimal. Example: 40:0x40,45:0x66,50:0x80,55:0x99,60:0xB4,65:0xCC,70:0xE5,75:0xFF<br/><a href='/fanctl-curve.html' style='color:#2d8cf0;font-weight:500'>Open the graphical curve editor &rarr;</a>"
+        value: "40:0x40,45:0x66,50:0x80,55:0x99,60:0xB4,65:0xCC,70:0xE5,75:0xFF"
+        validators:
+          required: true
+      - type: textInput
+        name: curve_disk
+        label: _("Disk fan curve")
+        hint: "Same format, evaluated against the hottest disk. The resulting duty is the maximum of both curves."
+        value: "35:0x40,40:0x66,45:0x80,50:0x99,55:0xB4,60:0xCC,65:0xE5"
+        validators:
+          required: true
+      - type: numberInput
+        name: hysteresis
+        label: _("Hysteresis, °C")
+        hint: _("The duty is reduced only after the temperature falls this much below the threshold.")
+        value: 3
+        validators:
+          required: true
+          min: 0
+          max: 30
+      - type: numberInput
+        name: panic_temp
+        label: _("Emergency temperature, °C")
+        hint: _("Above this temperature the fan is forced to 100 %.")
+        value: 78
+        validators:
+          required: true
+          min: 40
+          max: 120
+      - type: numberInput
+        name: min_rpm
+        label: _("Minimum RPM")
+        hint: _("The fan is considered dead below this speed.")
+        value: 200
+        validators:
+          required: true
+          min: 0
+          max: 10000
+      - type: textInput
+        name: disks
+        label: _("Disks")
+        hint: _("auto - every fixed /dev/sd* device, or a comma separated list such as /dev/sda,/dev/sdb")
+        value: auto
+        validators:
+          required: true
+      - type: numberInput
+        name: poll_interval
+        label: _("Temperature poll interval, s")
+        value: 5
+        validators:
+          required: true
+          min: 2
+          max: 3600
+      - type: numberInput
+        name: hdd_poll_interval
+        label: _("Disk poll interval, s")
+        hint: _("Disks are queried only while they are already active; sleeping disks are never woken up.")
+        value: 300
+        validators:
+          required: true
+          min: 30
+          max: 86400
+      - type: numberInput
+        name: standby_check_interval
+        label: _("Sleep state check interval, s")
+        hint: _("How often to check whether a disk has spun down (hdparm -C, does not wake it).")
+        value: 120
+        validators:
+          required: true
+          min: 30
+          max: 3600
+      - type: numberInput
+        name: min_change_interval
+        label: _("Minimum change interval, s")
+        value: 20
+        validators:
+          required: true
+          min: 0
+          max: 3600
+      - type: divider
+        title: _("Thermal alarm and siren")
+      - type: checkbox
+        name: alarm_enabled
+        label: _("Enable thermal alarm")
+        value: true
+      - type: numberInput
+        name: alarm_cpu_temp
+        label: _("CPU alarm temperature, °C")
+        value: 60
+        validators:
+          required: true
+          min: 30
+          max: 120
+      - type: numberInput
+        name: alarm_disk_temp
+        label: _("Disk alarm temperature, °C")
+        value: 50
+        validators:
+          required: true
+          min: 30
+          max: 120
+      - type: numberInput
+        name: alarm_hysteresis
+        label: _("Alarm hysteresis, °C")
+        value: 3
+        validators:
+          required: true
+          min: 0
+          max: 30
+      - type: checkbox
+        name: beep
+        label: _("Enable the siren (system beeper)")
+        hint: _("The system PC speaker is used first; the IT8625E beeper is a fallback.")
+        value: true
+      - type: numberInput
+        name: freq_hz
+        label: _("Siren frequency, Hz")
+        value: 1200
+        validators:
+          required: true
+          min: 100
+          max: 8000
+      - type: numberInput
+        name: beep_on_ms
+        label: _("Siren on time, ms")
+        value: 400
+        validators:
+          required: true
+          min: 50
+          max: 5000
+      - type: numberInput
+        name: beep_off_ms
+        label: _("Siren off time, ms")
+        value: 250
+        validators:
+          required: true
+          min: 20
+          max: 5000
+      - type: divider
+        title: _("Disk health alarm (SMART)")
+      - type: checkbox
+        name: smart
+        label: _("Enable SMART alarm")
+        hint: _("Triggers on SMART FAILED, FAILING_NOW attributes and on the limits below. Checked together with the temperature poll, sleeping disks are not woken up.")
+        value: true
+      - type: numberInput
+        name: smart_max_realloc
+        label: _("Reallocated_Sector_Ct limit")
+        hint: "-1 disables this check"
+        value: 20
+        validators:
+          required: true
+          min: -1
+          max: 1000000
+      - type: numberInput
+        name: smart_max_pending
+        label: _("Current_Pending_Sector limit")
+        hint: "-1 disables this check"
+        value: 0
+        validators:
+          required: true
+          min: -1
+          max: 1000000
+      - type: numberInput
+        name: smart_on_ms
+        label: _("SMART siren on time, ms")
+        value: 800
+        validators:
+          required: true
+          min: 50
+          max: 5000
+      - type: numberInput
+        name: smart_off_ms
+        label: _("SMART siren off time, ms")
+        value: 300
+        validators:
+          required: true
+          min: 20
+          max: 5000
+    buttons:
+      - template: submit
+      - text: _("Test siren - overheating")
+        execute:
+          type: request
+          request:
+            service: FanCtl
+            method: testBeep
+            params:
+              seconds: 3
+              mode: temp
+      - text: _("Test siren - SMART")
+        execute:
+          type: request
+          request:
+            service: FanCtl
+            method: testBeep
+            params:
+              seconds: 3
+              mode: smart
+      - text: _("Fan 100 % for 10 s")
+        execute:
+          type: request
+          request:
+            service: FanCtl
+            method: testFan
+            params:
+              duty: 255
+              seconds: 10
+      - text: _("Fan 0 % for 10 s")
+        execute:
+          type: request
+          request:
+            service: FanCtl
+            method: testFan
+            params:
+              duty: 0
+              seconds: 10
+      - template: cancel
+        execute:
+          type: url
+          url: "/services"

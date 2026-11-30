@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+    remove|deconfigure)
+        systemctl stop fanctl.service || true
+        systemctl disable fanctl.service || true
+        ;;
+esac
+
+#DEBHELPER#
+
+exit 0

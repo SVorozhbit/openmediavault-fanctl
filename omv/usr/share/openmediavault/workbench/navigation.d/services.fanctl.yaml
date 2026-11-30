@@ -1,0 +1,7 @@
+version: "1.0"
+type: navigation-item
+data:
+  path: "services.fanctl"
+  text: _("Fan Control")
+  icon: "mdi:fan"
+  url: "/services/fanctl"

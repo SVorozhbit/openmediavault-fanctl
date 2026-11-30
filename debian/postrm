@@ -1,0 +1,18 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "purge" ]; then
+    rm -f /var/log/fanctl.log /var/log/fanctl.log.*
+    rm -rf /run/fanctl
+fi
+
+systemctl daemon-reload || true
+
+if command -v omv-mkworkbench >/dev/null 2>&1; then
+    omv-mkworkbench all >/dev/null 2>&1 || true
+    systemctl restart openmediavault-engined || true
+fi
+
+#DEBHELPER#
+
+exit 0

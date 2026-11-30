@@ -1,0 +1,16 @@
+version: "1.0"
+type: dashboard-widget
+data:
+  id: c7f1b3a4-2d68-4e19-9b57-3a0c5e8d1f26
+  permissions:
+    role:
+      - admin
+      - user
+  title: _("Disk SMART")
+  description: _("Disk health reported by SMART, using the thresholds configured in fanctl.")
+  type: text
+  reloadPeriod: 30000
+  text:
+    request:
+      service: FanCtl
+      method: getSmart

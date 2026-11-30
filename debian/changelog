@@ -1,0 +1,10 @@
+openmediavault-fanctl (0.1.0) unstable; urgency=medium
+
+  * Initial release.
+  * IT8625E SYS_FAN controller with two independent curves (CPU / disks).
+  * Thermal alarm via the PC speaker, IT8625E beeper as a fallback.
+  * SMART health alarm with a separate tone pattern.
+  * Standby-aware disk polling, sleeping disks are never woken up.
+  * OMV dashboard widgets, settings page and a graphical curve editor.
+
+ -- SVorozhbit <SVorozhbit@users.noreply.github.com>  Sun, 30 Nov 2026 12:00:00 +0700

@@ -1,0 +1,7 @@
+version: "1.0"
+type: route
+data:
+  url: "/services/fanctl"
+  title: _("Fan Control")
+  editing: true
+  component: omv-services-fanctl-settings-form-page

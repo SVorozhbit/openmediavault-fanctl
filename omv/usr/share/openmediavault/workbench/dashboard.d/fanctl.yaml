@@ -1,0 +1,16 @@
+version: "1.0"
+type: dashboard-widget
+data:
+  id: 8a2d4c61-1e57-4b90-9c3a-6f0b2d8e5a72
+  permissions:
+    role:
+      - admin
+      - user
+  title: _("Fan Control")
+  description: _("SYS_FAN speed, CPU and disk temperatures, thermal alarm state.")
+  type: text
+  reloadPeriod: 10000
+  text:
+    request:
+      service: FanCtl
+      method: getDashboard

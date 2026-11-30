@@ -1,0 +1,23 @@
+Source: openmediavault-fanctl
+Section: web
+Priority: optional
+Maintainer: SVorozhbit <SVorozhbit@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13), gcc, make
+Standards-Version: 4.6.2
+Homepage: https://github.com/SVorozhbit/openmediavault-fanctl
+
+Package: openmediavault-fanctl
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, openmediavault (>= 7.0),
+ python3, smartmontools, hdparm
+Description: SYS_FAN controller with thermal alarm for OMV
+ A small user-space fan controller and thermal alarm for OpenMediaVault.
+ .
+ It drives the system fan channel of an ITE IT8625E Super I/O chip directly
+ through its index/data registers, avoiding the ACPI resource conflict that
+ prevents the stock it87 kernel driver from binding.
+ .
+ Features: two independent fan curves (CPU and the hottest disk), a
+ hysteresis-aware controller, a PC-speaker siren with separate patterns for
+ overheating and SMART failures, standby-aware disk polling (sleeping disks
+ are never woken up), an OMV dashboard widget and a graphical curve editor.

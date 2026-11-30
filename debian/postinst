@@ -1,0 +1,18 @@
+#!/bin/sh
+set -e
+
+case "$1" in
+    configure)
+        systemctl daemon-reload || true
+        systemctl enable fanctl.service || true
+        systemctl restart fanctl.service || true
+        if command -v omv-mkworkbench >/dev/null 2>&1; then
+            omv-mkworkbench all >/dev/null 2>&1 || true
+            systemctl restart openmediavault-engined || true
+        fi
+        ;;
+esac
+
+#DEBHELPER#
+
+exit 0
