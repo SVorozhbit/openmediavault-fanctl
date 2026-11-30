@@ -32,6 +32,10 @@ install: all
 	install -d $(DESTDIR)/var/www/openmediavault
 	install -m 0644 web/fanctl-curve.html $(DESTDIR)/var/www/openmediavault/fanctl-curve.html
 
+	install -d $(DESTDIR)/var/www/openmediavault/rpc
+	install -m 0644 web/rpc/fanctl-web.inc \
+		$(DESTDIR)/var/www/openmediavault/rpc/fanctl-web.inc
+
 	install -d $(OMV_SHARE)/engined/rpc
 	install -m 0644 omv/usr/share/openmediavault/engined/rpc/fanctl.inc \
 		$(OMV_SHARE)/engined/rpc/fanctl.inc

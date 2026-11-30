@@ -12,5 +12,5 @@ data:
   reloadPeriod: 30000
   text:
     request:
-      service: FanCtl
+      service: FanCtlWeb
       method: getSmart

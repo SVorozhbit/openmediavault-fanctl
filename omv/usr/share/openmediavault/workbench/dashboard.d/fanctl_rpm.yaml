@@ -17,7 +17,7 @@ data:
     max: 2500
     displayValue: true
     request:
-      service: FanCtl
+      service: FanCtlWeb
       method: getRpm
     label:
       formatter: template

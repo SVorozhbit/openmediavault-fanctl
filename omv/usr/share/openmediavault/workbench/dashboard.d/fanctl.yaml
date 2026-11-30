@@ -12,5 +12,5 @@ data:
   reloadPeriod: 10000
   text:
     request:
-      service: FanCtl
+      service: FanCtlWeb
       method: getDashboard

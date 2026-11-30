@@ -58,8 +58,11 @@ sudo systemctl restart openmediavault-engined
 ```
 
 The dashboard widgets and the curve editor are not rendered by the OMV
-workbench, so they translate their own strings from the browser locale
-(`Accept-Language` on the server side, `navigator.language` on the client).
+workbench, so they translate their own strings. The widgets are served by a
+small read-only RPC service (`FanCtlWeb` in `/var/www/openmediavault/rpc/`)
+that runs inside the web backend and therefore sees the browser's
+`Accept-Language` header — calls forwarded to the `omv-engined` daemon do not
+carry any HTTP headers. The curve editor uses `navigator.language`.
 
 ## Requirements
 
