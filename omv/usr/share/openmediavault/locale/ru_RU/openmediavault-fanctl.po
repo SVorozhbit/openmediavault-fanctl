@@ -43,12 +43,6 @@ msgstr ""
 "Скважность снижается только после того, как температура опустится ниже "
 "порога на эту величину."
 
-msgid "Emergency temperature, °C"
-msgstr "Аварийная температура, °C"
-
-msgid "Above this temperature the fan is forced to 100 %."
-msgstr "Выше этой температуры вентилятор принудительно включается на 100 %."
-
 msgid "Minimum RPM"
 msgstr "Минимальные обороты, RPM"
 
@@ -176,3 +170,12 @@ msgstr "SMART дисков"
 
 msgid "Disk health reported by SMART, using the thresholds configured in fanctl."
 msgstr "Состояние здоровья дисков по SMART с порогами из настроек fanctl."
+
+msgid "Format: temperature:duty pairs separated by commas. Duty is 0x00-0xFF or decimal. Example: 40:0x40,45:0x66,50:0x80,55:0x99,60:0xB4,65:0xCC,70:0xE5,75:0xFF<br/><a href='/fanctl-curve.html' style='color:#2d8cf0;font-weight:500'>Open the graphical curve editor &rarr;</a>"
+msgstr "Формат: пары «температура:скважность» через запятую. Скважность 0x00–0xFF или десятичная. Пример: 40:0x40,45:0x66,50:0x80,55:0x99,60:0xB4,65:0xCC,70:0xE5,75:0xFF<br/><a href='/fanctl-curve.html' style='color:#2d8cf0;font-weight:500'>Открыть графический редактор кривых &rarr;</a>"
+
+msgid "Require tachometer signal"
+msgstr "Требовать сигнал тахометра"
+
+msgid "When disabled, software control is always engaged even if no tachometer is connected (for 4-wire fans without a tach wire); the PWM output is driven by the curves."
+msgstr "Если выключено, программное управление включается всегда, даже без подключённого тахометра (для 4-проводных вентиляторов без провода тахо); ШИМ-выход управляется по кривым."
