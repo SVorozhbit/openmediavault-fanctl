@@ -291,6 +291,7 @@ class OMVRpcServiceFanCtl extends \OMV\Rpc\ServiceAbstract
             "min_change_interval" => $int($fan, "min_change_interval", 20),
             "panic_temp" => $int($fan, "panic_temp", 78),
             "min_rpm" => $int($fan, "min_rpm", 200),
+            "require_tach" => $this->toBool($fan["require_tach"] ?? "yes"),
             "disks" => (string)($fan["disks"] ?? "auto"),
             "alarm_enabled" => $this->toBool($alarm["enabled"] ?? "yes"),
             "alarm_cpu_temp" => $int($alarm, "cpu_temp", 60),
@@ -349,6 +350,8 @@ class OMVRpcServiceFanCtl extends \OMV\Rpc\ServiceAbstract
         $minChange = $number("min_change_interval", 20, 0, 3600);
         $panic = $number("panic_temp", 78, 40, 120);
         $minRpm = $number("min_rpm", 200, 0, 10000);
+        $requireTach = isset($params["require_tach"])
+            ? ($this->toBool($params["require_tach"]) ? "yes" : "no") : "yes";
         $alarmCpu = $number("alarm_cpu_temp", 60, 30, 120);
         $alarmDisk = $number("alarm_disk_temp", 50, 30, 120);
         $alarmHysteresis = $number("alarm_hysteresis", 3, 0, 30);
@@ -377,6 +380,7 @@ class OMVRpcServiceFanCtl extends \OMV\Rpc\ServiceAbstract
             . "min_change_interval = " . $minChange . "\n"
             . "panic_temp = " . $panic . "\n"
             . "min_rpm = " . $minRpm . "\n"
+            . "require_tach = " . $requireTach . "\n"
             . "disks = " . $disks . "\n\n"
             . "[alarm]\n"
             . "enabled = " . $flag("alarm_enabled") . "\n"

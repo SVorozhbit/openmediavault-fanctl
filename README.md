@@ -176,6 +176,7 @@ standby_check_interval = 120
 min_change_interval = 20
 panic_temp = 78
 min_rpm = 200
+require_tach = yes     # set to no for a 4-wire fan without a tach wire
 disks = auto
 
 [alarm]
@@ -200,7 +201,7 @@ smart_off_ms = 300
 |---|---|
 | Daemon stopped or crashed | `ExecStopPost` writes `0x15 = 0x88`, the BIOS curve takes over |
 | Three failed control cycles | Duty forced to 100 %, then BIOS auto |
-| Fan not spinning at startup | The daemon refuses to take control |
+| Fan not spinning at startup | The daemon refuses to take control (unless equire_tach = no) |
 | Beeper used | Registers restored on exit and after every siren |
 | Disks asleep | Not queried, reported as `(sleeping)`, not used for the curve |
 | Temperature sensors unavailable | No control, error logged |

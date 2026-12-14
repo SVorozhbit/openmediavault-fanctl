@@ -59,6 +59,11 @@ data:
           required: true
           min: 0
           max: 10000
+      - type: checkbox
+        name: require_tach
+        label: _("Require tachometer signal")
+        hint: _("When disabled, software control is always engaged even if no tachometer is connected (for 4-wire fans without a tach wire); the PWM output is driven by the curves.")
+        value: true
       - type: textInput
         name: disks
         label: _("Disks")

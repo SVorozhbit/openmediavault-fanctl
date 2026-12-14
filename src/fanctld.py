@@ -45,7 +45,7 @@ from typing import Any, Dict, List, Optional, Tuple
 # Paths and hardware constants
 # --------------------------------------------------------------------------- #
 
-REG_TOOL = "/usr/local/sbin/fanreg"
+REG_TOOL = "/usr/sbin/fanreg"
 BEEP_TOOL = "/usr/local/sbin/fanbeep"
 CONF_FILE = "/etc/fanctl.conf"
 STATE_FILE = "/run/fanctl/status.json"
@@ -451,6 +451,9 @@ class Controller:
         self.min_change_interval = config.getfloat("fan", "min_change_interval", fallback=20.0)
         self.panic_temperature = config.getfloat("fan", "panic_temp", fallback=78.0)
         self.min_rpm = config.getint("fan", "min_rpm", fallback=200)
+        # Some 4-wire fans have no tachometer wire.  With require_tach = no the
+        # daemon ignores the RPM signal and always drives the PWM output.
+        self.require_tach = config.getboolean("fan", "require_tach", fallback=True)
         self.enabled = config.getboolean("fan", "enabled", fallback=True)
 
         self.alarm_enabled = config.getboolean("alarm", "enabled", fallback=True)
@@ -641,9 +644,17 @@ class Controller:
 
         A missing tachometer is not a fatal condition: the fan may simply be
         unplugged.  The daemon then keeps monitoring and takes over again as
-        soon as the fan reports a speed.
+        soon as the fan reports a speed.  With ``require_tach = no`` the
+        tachometer is ignored completely and software control is always
+        engaged while the plugin is enabled, so the PWM output follows the
+        curves even for a 4-wire fan with the tach wire not connected.
         """
         if not self.enabled:
+            return
+        if not self.require_tach:
+            self.lost_polls = 0
+            if not self.controlling:
+                self.take_control()
             return
         if rpm is not None and rpm >= self.min_rpm:
             self.lost_polls = 0
