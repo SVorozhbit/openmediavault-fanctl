@@ -166,7 +166,7 @@ data:
       - type: numberInput
         name: smart_max_realloc
         label: _("Reallocated_Sector_Ct limit")
-        hint: "-1 disables this check"
+        hint: _("Reallocated_Sector_Ct (attribute 5) — sectors the drive could not read and remapped from the spare area. 0 is normal; growth means surface degradation. Alarm when the raw value exceeds the limit; -1 disables this check.")
         value: 1
         validators:
           required: true
@@ -175,7 +175,7 @@ data:
       - type: numberInput
         name: smart_max_pending
         label: _("Current_Pending_Sector limit")
-        hint: "-1 disables this check"
+        hint: _("Current_Pending_Sector (attribute 197) — sectors that are unreadable right now and waiting to be remapped. 0 is normal; any value above 0 is serious and may mean data loss. Alarm when the raw value exceeds the limit; -1 disables this check.")
         value: 0
         validators:
           required: true
@@ -184,7 +184,7 @@ data:
       - type: numberInput
         name: smart_max_offline
         label: _("Offline_Uncorrectable limit")
-        hint: "-1 disables this check"
+        hint: _("Offline_Uncorrectable (attribute 198) — sectors found unreadable by the drive's offline scanning. 0 is normal. Alarm when the raw value exceeds the limit; -1 disables this check.")
         value: 0
         validators:
           required: true
@@ -193,7 +193,7 @@ data:
       - type: numberInput
         name: smart_max_reported
         label: _("Reported_Uncorrect limit")
-        hint: "-1 disables this check"
+        hint: _("Reported_Uncorrect (attribute 187) — registered uncorrectable read errors. 0 is normal. Alarm when the raw value exceeds the limit; -1 disables this check.")
         value: 0
         validators:
           required: true
@@ -202,7 +202,7 @@ data:
       - type: numberInput
         name: smart_max_timeout
         label: _("Command_Timeout limit")
-        hint: "-1 disables this check"
+        hint: _("Command_Timeout (attribute 188) — command timeouts; usually a SATA cable, power or controller problem. 0 is normal. Alarm when the raw value exceeds the limit; -1 disables this check.")
         value: 0
         validators:
           required: true
@@ -211,7 +211,7 @@ data:
       - type: numberInput
         name: smart_max_realloc_event
         label: _("Reallocated_Event_Count limit")
-        hint: "-1 disables this check"
+        hint: _("Reallocated_Event_Count (attribute 196) — number of sector remapping events. 0 is normal. Alarm when the raw value exceeds the limit; -1 disables this check.")
         value: 0
         validators:
           required: true
@@ -220,7 +220,7 @@ data:
       - type: numberInput
         name: smart_max_e2e
         label: _("End-to-End_Error limit")
-        hint: "-1 disables this check"
+        hint: _("Reallocated_Event_Count (attribute 196) — number of sector remapping events. 0 is normal. Alarm when the raw value exceeds the limit; -1 disables this check.")
         value: 0
         validators:
           required: true
@@ -229,7 +229,7 @@ data:
       - type: numberInput
         name: smart_wear_min
         label: _("SSD wear minimum, %")
-        hint: _("Remaining SSD endurance in percent (100 = new). The alarm fires when it falls below this value; -1 disables the check.")
+        hint: _("Remaining SSD endurance in percent (100 = new; skipped for HDDs). The alarm fires when it falls below this value; -1 disables the check.")
         value: 20
         validators:
           required: true
@@ -243,6 +243,7 @@ data:
       - type: numberInput
         name: smart_on_ms
         label: _("SMART siren on time, ms")
+        hint: _("Beep duration of one SMART alarm signal, ms.")
         value: 800
         validators:
           required: true
@@ -251,6 +252,7 @@ data:
       - type: numberInput
         name: smart_off_ms
         label: _("SMART siren off time, ms")
+        hint: _("Pause between SMART alarm signals, ms.")
         value: 300
         validators:
           required: true

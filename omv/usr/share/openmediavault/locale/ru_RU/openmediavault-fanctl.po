@@ -129,9 +129,6 @@ msgstr "Порог Reallocated_Sector_Ct"
 msgid "Current_Pending_Sector limit"
 msgstr "Порог Current_Pending_Sector"
 
-msgid "-1 disables this check"
-msgstr "-1 отключает проверку"
-
 msgid "SMART siren on time, ms"
 msgstr "SMART-сигнал, мс"
 
@@ -198,11 +195,38 @@ msgstr "Порог End-to-End_Error"
 msgid "SSD wear minimum, %"
 msgstr "Минимальный остаточный ресурс SSD, %"
 
-msgid "Remaining SSD endurance in percent (100 = new). The alarm fires when it falls below this value; -1 disables the check."
-msgstr "Остаточный ресурс SSD в процентах (100 — новый). Тревога, когда он опустится ниже этого значения; -1 отключает проверку."
-
 msgid "UDMA_CRC_Error_Count growth alarm"
 msgstr "Тревога по росту UDMA_CRC_Error_Count"
 
 msgid "Alarm when the SATA CRC error counter grows between polls (cable or connector problems). The first reading only stores the baseline."
 msgstr "Тревога при росте счётчика ошибок CRC SATA между опросами (проблемы кабеля или контакта). Первое чтение только запоминает исходное значение."
+
+msgid "Reallocated_Sector_Ct (attribute 5) — sectors the drive could not read and remapped from the spare area. 0 is normal; growth means surface degradation. Alarm when the raw value exceeds the limit; -1 disables this check."
+msgstr "Reallocated_Sector_Ct (атрибут 5) — секторы, которые диск не смог прочитать и переназначил из резервной области. Норма — 0; рост означает деградацию поверхности. Тревога, если значение больше порога; -1 отключает проверку."
+
+msgid "Current_Pending_Sector (attribute 197) — sectors that are unreadable right now and waiting to be remapped. 0 is normal; any value above 0 is serious and may mean data loss. Alarm when the raw value exceeds the limit; -1 disables this check."
+msgstr "Current_Pending_Sector (атрибут 197) — секторы, которые сейчас не читаются и ждут переназначения. Норма — 0; любое значение выше 0 серьёзно и может означать потерю данных. Тревога при превышении порога; -1 отключает проверку."
+
+msgid "Offline_Uncorrectable (attribute 198) — sectors found unreadable by the drive's offline scanning. 0 is normal. Alarm when the raw value exceeds the limit; -1 disables this check."
+msgstr "Offline_Uncorrectable (атрибут 198) — секторы, нечитаемые по результатам офлайн-сканирования диска. Норма — 0. Тревога при превышении порога; -1 отключает проверку."
+
+msgid "Reported_Uncorrect (attribute 187) — registered uncorrectable read errors. 0 is normal. Alarm when the raw value exceeds the limit; -1 disables this check."
+msgstr "Reported_Uncorrect (атрибут 187) — зарегистрированные некорректируемые ошибки чтения. Норма — 0. Тревога при превышении порога; -1 отключает проверку."
+
+msgid "Command_Timeout (attribute 188) — command timeouts; usually a SATA cable, power or controller problem. 0 is normal. Alarm when the raw value exceeds the limit; -1 disables this check."
+msgstr "Command_Timeout (атрибут 188) — таймауты команд; обычно это кабель SATA, питание или контроллер. Норма — 0. Тревога при превышении порога; -1 отключает проверку."
+
+msgid "Reallocated_Event_Count (attribute 196) — number of sector remapping events. 0 is normal. Alarm when the raw value exceeds the limit; -1 disables this check."
+msgstr "Reallocated_Event_Count (атрибут 196) — число событий переназначения секторов. Норма — 0. Тревога при превышении порога; -1 отключает проверку."
+
+msgid "End-to-End_Error (attribute 184) — data integrity errors detected by the drive controller. 0 is normal. Alarm when the raw value exceeds the limit; -1 disables this check."
+msgstr "End-to-End_Error (атрибут 184) — ошибки целостности данных, обнаруженные контроллером диска. Норма — 0. Тревога при превышении порога; -1 отключает проверку."
+
+msgid "Remaining SSD endurance in percent (100 = new; skipped for HDDs). The alarm fires when it falls below this value; -1 disables the check."
+msgstr "Остаточный ресурс SSD в процентах (100 — новый диск; для HDD проверка пропускается). Тревога, когда он опустится ниже этого значения; -1 отключает проверку."
+
+msgid "Beep duration of one SMART alarm signal, ms."
+msgstr "Длительность одного сигнала SMART-тревоги, мс."
+
+msgid "Pause between SMART alarm signals, ms."
+msgstr "Пауза между сигналами SMART-тревоги, мс."
