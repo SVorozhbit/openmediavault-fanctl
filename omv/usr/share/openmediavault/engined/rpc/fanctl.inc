@@ -408,10 +408,15 @@ class OMVRpcServiceFanCtl extends \OMV\Rpc\ServiceAbstract
     public function testBeep($params, $context)
     {
         $this->validateMethodContext($context, ["role" => OMV_ROLE_ADMINISTRATOR]);
+        // The UI test buttons run the siren for at most 10 seconds, like the
+        // fan override test; never let a test turn into a stuck alarm.
         $seconds = (isset($params["seconds"]) && is_numeric($params["seconds"]))
-            ? (int)$params["seconds"] : 3;
-        if ($seconds < 1 || $seconds > 30) {
-            $seconds = 3;
+            ? (int)$params["seconds"] : 10;
+        if ($seconds < 1) {
+            $seconds = 1;
+        }
+        if ($seconds > 10) {
+            $seconds = 10;
         }
         $alarm = $this->readConf()["alarm"];
         $number = function ($key, $default, $min, $max) use ($alarm) {

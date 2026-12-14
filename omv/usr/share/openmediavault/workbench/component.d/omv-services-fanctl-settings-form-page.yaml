@@ -209,7 +209,7 @@ data:
             service: FanCtl
             method: testBeep
             params:
-              seconds: 3
+              seconds: 10
               mode: temp
       - text: _("Test siren - SMART")
         execute:
@@ -218,7 +218,7 @@ data:
             service: FanCtl
             method: testBeep
             params:
-              seconds: 3
+              seconds: 10
               mode: smart
       - text: _("Fan 100 % for 10 s")
         execute:

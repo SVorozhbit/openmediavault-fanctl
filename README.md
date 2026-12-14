@@ -122,7 +122,7 @@ also reachable directly at `/#/services/fanctl`.
 | SMART alarm | Enable/disable and attribute limits. |
 
 Buttons at the bottom of the page let you test the siren (temperature pattern
-and SMART pattern) and drive the fan to 100 % or 0 % for ten seconds.
+and SMART pattern, 10 seconds each) and drive the fan to 100 % or 0 % for ten seconds.
 
 ### Curves
 
@@ -357,7 +357,7 @@ sudo systemctl restart openmediavault-engined
 | Сирена | частота, длительность сигнала и паузы, отдельный паттерн SMART |
 | Тревога по SMART | включение и пороги атрибутов |
 
-Кнопки внизу страницы проверяют сирену (перегрев и SMART) и принудительно
+Кнопки внизу страницы проверяют сирену (перегрев и SMART, по 10 секунд) и принудительно
 выставляют вентилятор на 100 % или 0 % на десять секунд.
 
 ### Кривые оборотов
