@@ -142,22 +142,22 @@ class OMVRpcServiceFanCtlWeb extends \OMV\Rpc\ServiceAbstract
         $this->validateMethodContext($context, ["role" => OMV_ROLE_EVERYONE]);
         $status = $this->readStatus();
         if (!$status["service_active"]) {
-            return $this->tr("fanctl service is not running", "СЃР»СѓР¶Р±Р° fanctl РЅРµ Р·Р°РїСѓС‰РµРЅР°");
+            return $this->tr("fanctl service is not running", "служба fanctl не запущена");
         }
         if (empty($status["disks"])) {
-            return $this->tr("no data", "РЅРµС‚ РґР°РЅРЅС‹С…");
+            return $this->tr("no data", "нет данных");
         }
         $lines = [];
         foreach ($status["disks"] as $disk) {
             $healthy = empty($disk["issues"]);
             $state = $healthy
                 ? "<span style='color:#4cd964'>OK</span>"
-                : "<span style='color:#ff3b30'>" . $this->tr("PROBLEM", "РџР РћР‘Р›Р•РњРђ") . "</span>";
+                : "<span style='color:#ff3b30'>" . $this->tr("PROBLEM", "ПРОБЛЕМА") . "</span>";
             $parts = [$state];
             if ($disk["state"] !== "standby" && is_numeric($disk["temp"])) {
-                $parts[] = number_format((float)$disk["temp"], 0) . "&nbsp;В°C";
+                $parts[] = number_format((float)$disk["temp"], 0) . "&nbsp;°C";
             }
-            $line = sprintf("<b>%s</b> вЂ” %s", $disk["dev"], implode(", ", $parts));
+            $line = sprintf("<b>%s</b> — %s", $disk["dev"], implode(", ", $parts));
             if (!$healthy) {
                 $line .= "<br/><span style='color:#ff3b30'>" .
                     implode("; ", $disk["issues"]) . "</span>";
@@ -175,11 +175,11 @@ class OMVRpcServiceFanCtlWeb extends \OMV\Rpc\ServiceAbstract
     private function stateLabel($state)
     {
         $labels = [
-            "standby" => ["asleep", "СЃРѕРЅ"],
-            "active" => ["not polled", "РЅРµ РѕРїСЂР°С€РёРІР°Р»СЃСЏ"],
-            "idle" => ["not polled", "РЅРµ РѕРїСЂР°С€РёРІР°Р»СЃСЏ"],
-            "error" => ["error", "РѕС€РёР±РєР°"],
-            "no-temp" => ["no temperature", "РЅРµС‚ С‚РµРјРїРµСЂР°С‚СѓСЂС‹"],
+            "standby" => ["asleep", "сон"],
+            "active" => ["not polled", "не опрашивался"],
+            "idle" => ["not polled", "не опрашивался"],
+            "error" => ["error", "ошибка"],
+            "no-temp" => ["no temperature", "нет температуры"],
         ];
         if (!isset($labels[$state])) {
             return "";
@@ -193,7 +193,7 @@ class OMVRpcServiceFanCtlWeb extends \OMV\Rpc\ServiceAbstract
         $status = $this->readStatus();
         if (!$status["service_active"]) {
             return "<b>SYS_FAN</b>: " .
-                $this->tr("fanctl service is not running", "СЃР»СѓР¶Р±Р° fanctl РЅРµ Р·Р°РїСѓС‰РµРЅР°");
+                $this->tr("fanctl service is not running", "служба fanctl не запущена");
         }
         $fmt = function ($value) {
             return is_numeric($value) ? number_format((float)$value, 0) : "-";
@@ -201,7 +201,7 @@ class OMVRpcServiceFanCtlWeb extends \OMV\Rpc\ServiceAbstract
 
         $cpu = [];
         foreach ($status["cpu"] as $name => $value) {
-            $cpu[] = $name . " " . $fmt($value) . "В°C";
+            $cpu[] = $name . " " . $fmt($value) . "°C";
         }
 
         $disks = [];
@@ -211,13 +211,13 @@ class OMVRpcServiceFanCtlWeb extends \OMV\Rpc\ServiceAbstract
             // A sleeping disk has no readable temperature: the last known value
             // is stale, so it is deliberately not shown.
             if ($state === "standby") {
-                $disks[] = $disk["dev"] . " (" . $this->tr("asleep", "СЃРѕРЅ") . ")";
+                $disks[] = $disk["dev"] . " (" . $this->tr("asleep", "сон") . ")";
             } elseif (is_numeric($disk["temp"])) {
                 $suffix = ($state === "error")
-                    ? " (" . $this->tr("error", "РѕС€РёР±РєР°") . ")" : "";
-                $disks[] = $disk["dev"] . " " . $fmt($disk["temp"]) . "В°C" . $suffix;
+                    ? " (" . $this->tr("error", "ошибка") . ")" : "";
+                $disks[] = $disk["dev"] . " " . $fmt($disk["temp"]) . "°C" . $suffix;
             } else {
-                $disks[] = $disk["dev"] . " вЂ”";
+                $disks[] = $disk["dev"] . " —";
             }
             if (!empty($disk["issues"])) {
                 $smart[] = $disk["dev"] . ": " . implode("; ", $disk["issues"]);
@@ -226,30 +226,30 @@ class OMVRpcServiceFanCtlWeb extends \OMV\Rpc\ServiceAbstract
 
         $lines = [];
         $rpm = is_numeric($status["rpm"])
-            ? $fmt($status["rpm"]) . " " . $this->tr("RPM", "РѕР±/РјРёРЅ")
-            : $this->tr("no tach signal", "РЅРµС‚ СЃРёРіРЅР°Р»Р° С‚Р°С…РѕРјРµС‚СЂР°");
+            ? $fmt($status["rpm"]) . " " . $this->tr("RPM", "об/мин")
+            : $this->tr("no tach signal", "нет сигнала тахометра");
         $duty = is_numeric($status["duty_pct"]) ? $fmt($status["duty_pct"]) . "%" : "-";
         $mode = ($status["mode"] === "manual")
-            ? $this->tr("software", "РїСЂРѕРіСЂР°РјРјРЅРѕРµ СѓРїСЂР°РІР»РµРЅРёРµ")
-            : $this->tr("BIOS auto", "Р°РІС‚Рѕ BIOS");
-        $lines[] = sprintf("<b>SYS_FAN</b>: %s (%s) вЂ” %s", $rpm, $duty, $mode);
+            ? $this->tr("software", "программное управление")
+            : $this->tr("BIOS auto", "авто BIOS");
+        $lines[] = sprintf("<b>SYS_FAN</b>: %s (%s) — %s", $rpm, $duty, $mode);
         $lines[] = "CPU: " . (implode(", ", $cpu) ?: "-");
-        $lines[] = $this->tr("Disks: ", "Р”РёСЃРєРё: ") . (implode(", ", $disks) ?: "-");
+        $lines[] = $this->tr("Disks: ", "Диски: ") . (implode(", ", $disks) ?: "-");
         if (!empty($smart)) {
             $lines[] = "<b style='color:#ff3b30'>SMART</b>: " . implode(" | ", $smart);
         } else {
-            $lines[] = $this->tr("SMART: all disks OK", "SMART: РІСЃРµ РґРёСЃРєРё РІ РЅРѕСЂРјРµ");
+            $lines[] = $this->tr("SMART: all disks OK", "SMART: все диски в норме");
         }
         if ($status["alarm"]) {
             $lines[] = sprintf("<b style='color:#ff3b30'>%s</b>: %s",
-                $this->tr("ALARM", "РўР Р•Р’РћР“Рђ"), $status["alarm_src"]);
+                $this->tr("ALARM", "ТРЕВОГА"), $status["alarm_src"]);
         } else {
-            $lines[] = sprintf($this->tr("Alarm: none (CPU %sВ°C / disk %sВ°C)",
-                                         "РўСЂРµРІРѕРіР°: РЅРµС‚ (CPU %sВ°C / РґРёСЃРє %sВ°C)"),
+            $lines[] = sprintf($this->tr("Alarm: none (CPU %s°C / disk %s°C)",
+                                         "Тревога: нет (CPU %s°C / диск %s°C)"),
                 $fmt($status["thresholds"]["cpu"]), $fmt($status["thresholds"]["disk"]));
         }
         if ($status["muted"]) {
-            $lines[] = "<i>" . $this->tr("siren muted", "СЃРёСЂРµРЅР° РѕС‚РєР»СЋС‡РµРЅР°") . "</i>";
+            $lines[] = "<i>" . $this->tr("siren muted", "сирена отключена") . "</i>";
         }
         return implode("<br/>", $lines);
     }
