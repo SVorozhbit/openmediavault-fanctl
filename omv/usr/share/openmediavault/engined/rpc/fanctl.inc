@@ -161,6 +161,20 @@ class OMVRpcServiceFanCtl extends \OMV\Rpc\ServiceAbstract
             return $this->tr("no data", "нет данных");
         }
         $lines = [];
+        if (!empty($status["alarm"])) {
+            // Show WHY the siren is on, even when the disk itself still reads
+            // as healthy (for example a diagnostic SMART test).
+            $kind = $status["alarm_kind"] ?? "";
+            $label = ($kind === "smart")
+                ? $this->tr("SMART ALARM", "ТРЕВОГА SMART")
+                : $this->tr("TEMPERATURE ALARM", "ТРЕВОГА: перегрев");
+            $line = sprintf("<b style='color:#ff3b30'>%s</b>: %s",
+                $label, $status["alarm_src"]);
+            if ($kind !== "smart") {
+                $line .= " · " . $this->tr("fan 100%", "вентилятор 100%");
+            }
+            $lines[] = $line;
+        }
         foreach ($status["disks"] as $disk) {
             $healthy = empty($disk["issues"]);
             $state = $healthy
@@ -248,14 +262,26 @@ class OMVRpcServiceFanCtl extends \OMV\Rpc\ServiceAbstract
         $lines[] = sprintf("<b>SYS_FAN</b>: %s (%s) — %s", $rpm, $duty, $mode);
         $lines[] = "CPU: " . (implode(", ", $cpu) ?: "-");
         $lines[] = $this->tr("Disks: ", "Диски: ") . (implode(", ", $disks) ?: "-");
+        $alarmKind = $status["alarm_kind"] ?? "";
         if (!empty($smart)) {
             $lines[] = "<b style='color:#ff3b30'>SMART</b>: " . implode(" | ", $smart);
-        } else {
+        } elseif (!($status["alarm"] && $alarmKind === "smart")) {
+            // Do not claim "all disks OK" while a SMART alarm (also a
+            // diagnostic one) is active.
             $lines[] = $this->tr("SMART: all disks OK", "SMART: все диски в норме");
         }
         if ($status["alarm"]) {
-            $lines[] = sprintf("<b style='color:#ff3b30'>%s</b>: %s",
-                $this->tr("ALARM", "ТРЕВОГА"), $status["alarm_src"]);
+            // State the exact reason the siren is sounding: the value that
+            // exceeded a threshold or the SMART attributes that failed.
+            $label = ($alarmKind === "smart")
+                ? $this->tr("SMART ALARM", "ТРЕВОГА SMART")
+                : $this->tr("TEMPERATURE ALARM", "ТРЕВОГА: перегрев");
+            $line = sprintf("<b style='color:#ff3b30'>%s</b>: %s",
+                $label, $status["alarm_src"]);
+            if ($alarmKind !== "smart") {
+                $line .= " · " . $this->tr("fan 100%", "вентилятор 100%");
+            }
+            $lines[] = $line;
         } else {
             $lines[] = sprintf($this->tr("Alarm: none (CPU %s°C / disk %s°C)",
                                          "Тревога: нет (CPU %s°C / диск %s°C)"),

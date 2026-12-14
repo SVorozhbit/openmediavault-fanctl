@@ -157,7 +157,7 @@ The following widgets can be enabled in the dashboard edit mode:
 
 * **SYS_FAN, RPM** — a gauge with the current fan speed.
 * **Fan Control** — fan speed, duty, CPU and disk temperatures, SMART summary,
-  alarm state.
+  alarm state and, while a siren is active, its exact reason.
 * **SMART disks** — per-disk health and temperature, `(sleeping)` for disks in
   standby.
 
@@ -403,7 +403,7 @@ duty = max(кривая_CPU(температура_CPU), кривая_диско
 
 * **SYS_FAN, об/мин** — стрелочный индикатор текущих оборотов;
 * **Вентилятор** — обороты, скважность, температуры CPU и дисков, сводка SMART,
-  состояние тревоги;
+  состояние тревоги, а при активной сирене — её причину;
 * **SMART дисков** — состояние и температура каждого диска, для спящих — «сон».
 
 ### Файл конфигурации

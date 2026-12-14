@@ -627,11 +627,12 @@ class Controller:
             raise RuntimeError("no temperature sensor available")
         hottest = max(candidates)
 
-        self._update_alarm(cpu_max, disk_max)
+        self._update_alarm(cpu_max, disk_max, disks)
         self._update_duty(cpu_max, disk_max, hottest, force, cpus, disks)
         return hottest, cpus, disks, cpu_max, disk_max
 
-    def _update_alarm(self, cpu_max: Optional[float], disk_max: Optional[float]) -> None:
+    def _update_alarm(self, cpu_max: Optional[float], disk_max: Optional[float],
+                      disks: List[Dict[str, Any]]) -> None:
         over_cpu = cpu_max is not None and cpu_max >= self.alarm_cpu
         over_disk = disk_max is not None and disk_max >= self.alarm_disk
         smart_bad = self.disks.problems() if self.smart_alarm else []
@@ -646,7 +647,17 @@ class Controller:
             if over_cpu:
                 reasons.append("CPU %.0f>=%.0f" % (cpu_max, self.alarm_cpu))
             if over_disk:
-                reasons.append("disk %.0f>=%.0f" % (disk_max, self.alarm_disk))
+                # Name the hot disks so the dashboard shows what triggered it.
+                hot = ["%s %.0f" % (disk["dev"], disk["temp"])
+                       for disk in disks
+                       if disk.get("temp") is not None
+                       and disk["temp"] >= self.alarm_disk]
+                if hot:
+                    reasons.append("disk %s>=%.0f" % (", ".join(hot),
+                                                      self.alarm_disk))
+                else:
+                    reasons.append("disk %.0f>=%.0f" % (disk_max,
+                                                        self.alarm_disk))
             for name, issues in smart_bad:
                 reasons.append("SMART %s: %s" % (name, "; ".join(issues)))
             self.alarm_source = ", ".join(reasons)
