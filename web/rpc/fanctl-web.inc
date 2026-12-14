@@ -107,7 +107,7 @@ class OMVRpcServiceFanCtlWeb extends \OMV\Rpc\ServiceAbstract
             "rpm" => 0, "max_temp" => 0, "cpu_max" => 0, "disk_max" => 0,
             "cpu" => [], "disks" => [], "alarm" => false, "alarm_src" => "",
             "muted" => false, "beep_enabled" => false,
-            "thresholds" => ["cpu" => 0, "disk" => 0, "panic" => 0],
+            "thresholds" => ["cpu" => 0, "disk" => 0],
             "service_active" => false
         ];
         if (file_exists(self::STATE)) {

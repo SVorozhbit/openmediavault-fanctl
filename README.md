@@ -113,11 +113,10 @@ also reachable directly at `/#/services/fanctl`.
 | CPU curve | `temperature:duty` pairs, see below. |
 | Disk curve | Same format, evaluated against the hottest disk. |
 | Hysteresis | How far the temperature must fall before the duty is reduced. |
-| Emergency temperature | Above this value the fan is forced to 100 %. |
 | Minimum RPM | Below this the fan is considered dead. |
 | Disks | `auto` or an explicit list such as `/dev/sda,/dev/sdb`. |
 | Disk poll / standby check | How often SMART is read and how often sleep state is checked. |
-| Alarm thresholds | CPU and disk temperature that trigger the siren. |
+| Alarm thresholds | CPU and disk temperature that trigger the siren and force the fan to 100 %. |
 | Siren | Frequency, on/off times, separate SMART pattern. |
 | SMART alarm | Enable/disable and attribute limits. |
 
@@ -174,7 +173,6 @@ poll_interval = 5
 hdd_poll_interval = 300
 standby_check_interval = 120
 min_change_interval = 20
-panic_temp = 78
 min_rpm = 200
 require_tach = yes     # set to no for a 4-wire fan without a tach wire
 disks = auto
@@ -350,11 +348,10 @@ sudo systemctl restart openmediavault-engined
 | Кривая по процессору | пары `температура:скважность` |
 | Кривая по дискам | тот же формат, считается по самому горячему диску |
 | Гистерезис | насколько температура должна упасть до снижения оборотов |
-| Аварийная температура | выше неё вентилятор принудительно на 100 % |
 | Минимальные обороты | ниже — вентилятор считается неисправным |
 | Диски | `auto` или список вида `/dev/sda,/dev/sdb` |
 | Периоды опроса | температуры, дисков, проверки сна |
-| Пороги тревоги | температура CPU и дисков для включения сирены |
+| Пороги тревоги | температура CPU и дисков для включения сирены и принудительных 100 % вентилятора |
 | Сирена | частота, длительность сигнала и паузы, отдельный паттерн SMART |
 | Тревога по SMART | включение и пороги атрибутов |
 

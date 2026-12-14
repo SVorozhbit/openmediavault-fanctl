@@ -449,7 +449,6 @@ class Controller:
         self.hdd_interval = config.getfloat("fan", "hdd_poll_interval", fallback=300.0)
         self.power_interval = config.getfloat("fan", "standby_check_interval", fallback=120.0)
         self.min_change_interval = config.getfloat("fan", "min_change_interval", fallback=20.0)
-        self.panic_temperature = config.getfloat("fan", "panic_temp", fallback=78.0)
         self.min_rpm = config.getint("fan", "min_rpm", fallback=200)
         # Some 4-wire fans have no tachometer wire.  With require_tach = no the
         # daemon ignores the RPM signal and always drives the PWM output.
@@ -574,8 +573,6 @@ class Controller:
 
         if override is not None:
             wanted = int(override.get("duty", 0)) & 0xFF
-        elif hottest >= self.panic_temperature:
-            wanted = 0xFF
         else:
             rising = 0
             falling = 0
@@ -595,6 +592,10 @@ class Controller:
                     and not bypass_limits
                     and time.time() - self.last_change < self.min_change_interval):
                 wanted = self.duty
+            # A temperature alarm (alarm.cpu_temp / alarm.disk_temp) forces the
+            # fan to 100 % immediately, regardless of the curves and limits.
+            if self.alarm and self.alarm_kind == "temp":
+                wanted = 0xFF
 
         if wanted == self.duty:
             return
@@ -691,8 +692,7 @@ class Controller:
             "override": self.override_active,
             "muted": os.path.exists(MUTE_FILE),
             "beep_enabled": self.beep,
-            "thresholds": {"cpu": self.alarm_cpu, "disk": self.alarm_disk,
-                           "panic": self.panic_temperature},
+            "thresholds": {"cpu": self.alarm_cpu, "disk": self.alarm_disk},
         }
         try:
             os.makedirs(os.path.dirname(STATE_FILE), exist_ok=True)

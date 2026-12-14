@@ -41,15 +41,7 @@ data:
           required: true
           min: 0
           max: 30
-      - type: numberInput
-        name: panic_temp
-        label: _("Emergency temperature, °C")
-        hint: _("Above this temperature the fan is forced to 100 %.")
-        value: 78
-        validators:
-          required: true
-          min: 40
-          max: 120
+
       - type: numberInput
         name: min_rpm
         label: _("Minimum RPM")

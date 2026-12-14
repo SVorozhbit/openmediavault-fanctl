@@ -120,7 +120,7 @@ class OMVRpcServiceFanCtl extends \OMV\Rpc\ServiceAbstract
             "rpm" => 0, "max_temp" => 0, "cpu_max" => 0, "disk_max" => 0,
             "cpu" => [], "disks" => [], "alarm" => false, "alarm_src" => "",
             "muted" => false, "beep_enabled" => false,
-            "thresholds" => ["cpu" => 0, "disk" => 0, "panic" => 0],
+            "thresholds" => ["cpu" => 0, "disk" => 0],
             "service_active" => false
         ];
         if (file_exists(self::STATE)) {
@@ -289,7 +289,7 @@ class OMVRpcServiceFanCtl extends \OMV\Rpc\ServiceAbstract
             "hdd_poll_interval" => $int($fan, "hdd_poll_interval", 300),
             "standby_check_interval" => $int($fan, "standby_check_interval", 120),
             "min_change_interval" => $int($fan, "min_change_interval", 20),
-            "panic_temp" => $int($fan, "panic_temp", 78),
+
             "min_rpm" => $int($fan, "min_rpm", 200),
             "require_tach" => $this->toBool($fan["require_tach"] ?? "yes"),
             "disks" => (string)($fan["disks"] ?? "auto"),
@@ -348,7 +348,7 @@ class OMVRpcServiceFanCtl extends \OMV\Rpc\ServiceAbstract
         $hddPoll = $number("hdd_poll_interval", 300, 30, 86400);
         $standbyCheck = $number("standby_check_interval", 120, 30, 3600);
         $minChange = $number("min_change_interval", 20, 0, 3600);
-        $panic = $number("panic_temp", 78, 40, 120);
+
         $minRpm = $number("min_rpm", 200, 0, 10000);
         $requireTach = isset($params["require_tach"])
             ? ($this->toBool($params["require_tach"]) ? "yes" : "no") : "yes";
@@ -378,7 +378,7 @@ class OMVRpcServiceFanCtl extends \OMV\Rpc\ServiceAbstract
             . "hdd_poll_interval = " . $hddPoll . "\n"
             . "standby_check_interval = " . $standbyCheck . "\n"
             . "min_change_interval = " . $minChange . "\n"
-            . "panic_temp = " . $panic . "\n"
+
             . "min_rpm = " . $minRpm . "\n"
             . "require_tach = " . $requireTach . "\n"
             . "disks = " . $disks . "\n\n"
