@@ -178,19 +178,79 @@ def check_power_state(device: str) -> str:
     return "idle"
 
 
-def _attribute_raw(table: List[Dict[str, Any]], name: str) -> int:
+# SMART attribute IDs are stable across vendors while the names are not: the
+# Samsung SSD reports attribute 199 as "CRC_Error_Count" and 187 as
+# "Uncorrectable_Error_Cnt", Toshiba uses the classic "UDMA_CRC_Error_Count"
+# and "Reported_Uncorrect".  All checks below therefore use the numeric ID.
+SMART_ATTR_REALLOC = 5
+SMART_ATTR_END_TO_END = 184
+SMART_ATTR_REPORTED_UNCORRECT = 187
+SMART_ATTR_COMMAND_TIMEOUT = 188
+SMART_ATTR_REALLOC_EVENT = 196
+SMART_ATTR_PENDING = 197
+SMART_ATTR_OFFLINE_UNCORRECTABLE = 198
+SMART_ATTR_CRC = 199
+
+# Attributes that expose the remaining SSD endurance as a normalised value
+# (100 = new).  Media_Wearout_Indicator (233) is used by Intel/Micron, Samsung
+# reports Wear_Leveling_Count (177), some drives use SSD_Life_Left (231).
+SMART_ATTR_WEAR_IDS = (233, 177, 231)
+
+# UDMA_CRC_Error_Count is a cumulative counter, so the last value seen for each
+# device is stored here to detect an increase even across daemon restarts and
+# reboots.  Any growth means SATA link problems (cable, connector).
+SMART_CRC_STATE_FILE = "/var/lib/fanctl/smart-crc.json"
+
+
+def _attribute_by_id(table: List[Dict[str, Any]],
+                     attribute_id: int) -> Optional[Dict[str, Any]]:
     for attribute in table:
-        if attribute.get("name") == name:
-            value = (attribute.get("raw") or {}).get("value")
-            return value if isinstance(value, (int, float)) else 0
-    return 0
+        if attribute.get("id") == attribute_id:
+            return attribute
+    return None
 
 
-def smart_probe(device: str, realloc_max: int, pending_max: int) -> Tuple[Optional[float], str, List[str]]:
+def _attribute_raw(table: List[Dict[str, Any]], attribute_id: int) -> Optional[int]:
+    attribute = _attribute_by_id(table, attribute_id)
+    if attribute is None:
+        return None
+    value = (attribute.get("raw") or {}).get("value")
+    return int(value) if isinstance(value, (int, float)) else None
+
+
+def _read_crc_state() -> Dict[str, int]:
+    try:
+        with open(SMART_CRC_STATE_FILE) as handle:
+            data = json.load(handle)
+        if isinstance(data, dict):
+            return data
+    except (OSError, ValueError):
+        pass
+    return {}
+
+
+def _write_crc_state(state: Dict[str, int]) -> None:
+    try:
+        os.makedirs(os.path.dirname(SMART_CRC_STATE_FILE), exist_ok=True)
+        temporary = SMART_CRC_STATE_FILE + ".tmp"
+        with open(temporary, "w") as handle:
+            json.dump(state, handle)
+        os.replace(temporary, SMART_CRC_STATE_FILE)
+    except OSError as error:
+        log.warning("cannot write %s: %s", SMART_CRC_STATE_FILE, error)
+
+
+def smart_probe(device: str, limits: Dict[str, int],
+                crc_grow: bool) -> Tuple[Optional[float], str, List[str]]:
     """Read a disk's temperature and health with a single smartctl call.
 
     ``-n standby`` makes smartctl exit immediately (status bit 1) when the disk
     is in standby, so sleeping disks are never woken up.
+
+    ``limits`` maps a check name to the maximum allowed raw value; a negative
+    limit disables that check.  ``crc_grow`` enables the CRC growth check,
+    which alarms only when the cumulative counter increased since the last
+    reading.
 
     :returns: ``(temperature, state, issues)``
     """
@@ -219,12 +279,56 @@ def smart_probe(device: str, realloc_max: int, pending_max: int) -> Tuple[Option
         failed = attribute.get("when_failed") or ""
         if failed not in ("", "-", None):
             issues.append("%s: %s" % (attribute.get("name", "?"), failed))
-    reallocated = _attribute_raw(table, "Reallocated_Sector_Ct")
-    pending = _attribute_raw(table, "Current_Pending_Sector")
-    if realloc_max >= 0 and reallocated > realloc_max:
-        issues.append("Reallocated=%d" % reallocated)
-    if pending_max >= 0 and pending > pending_max:
-        issues.append("Pending=%d" % pending)
+    # Counter checks: the alarm fires when the raw value exceeds the limit.
+    # A limit of 0 therefore means "any non-zero value is an alarm"; a negative
+    # limit disables the check.  Missing attributes (the drive does not expose
+    # them) are skipped instead of being treated as 0.
+    numeric_checks = [
+        ("realloc", SMART_ATTR_REALLOC, "Reallocated_Sector_Ct"),
+        ("pending", SMART_ATTR_PENDING, "Current_Pending_Sector"),
+        ("offline", SMART_ATTR_OFFLINE_UNCORRECTABLE, "Offline_Uncorrectable"),
+        ("reported", SMART_ATTR_REPORTED_UNCORRECT, "Reported_Uncorrect"),
+        ("timeout", SMART_ATTR_COMMAND_TIMEOUT, "Command_Timeout"),
+        ("realloc_event", SMART_ATTR_REALLOC_EVENT, "Reallocated_Event_Count"),
+        ("e2e", SMART_ATTR_END_TO_END, "End-to-End_Error"),
+    ]
+    for key, attribute_id, label in numeric_checks:
+        limit = limits.get(key, -1)
+        value = _attribute_raw(table, attribute_id)
+        if limit is None or limit < 0 or value is None:
+            continue
+        if value > limit:
+            issues.append("%s=%d" % (label, value))
+
+    # Remaining SSD endurance (normalised value, 100 = new).  Hard disks do not
+    # report any of these attributes, so the check is simply skipped for them.
+    wear_limit = limits.get("wear_min", -1)
+    if wear_limit is not None and wear_limit >= 0:
+        wear = None
+        for attribute_id in SMART_ATTR_WEAR_IDS:
+            attribute = _attribute_by_id(table, attribute_id)
+            if attribute is None:
+                continue
+            value = attribute.get("value")
+            if isinstance(value, (int, float)) and 0 <= value <= 100:
+                wear = int(value)
+                break
+        if wear is not None and wear < wear_limit:
+            issues.append("SSD wear=%d%%" % wear)
+
+    # SATA CRC errors are cumulative: compare with the last value stored for
+    # this device and alarm on growth only.  The very first reading just
+    # records the baseline.  A lower value means the counter was reset (e.g.
+    # after a firmware update) and is accepted as the new baseline.
+    if crc_grow:
+        crc = _attribute_raw(table, SMART_ATTR_CRC)
+        if crc is not None:
+            state = _read_crc_state()
+            previous = state.get(device)
+            if isinstance(previous, (int, float)) and crc > previous:
+                issues.append("UDMA_CRC=%d (+%d)" % (crc, crc - previous))
+            state[device] = crc
+            _write_crc_state(state)
 
     return temperature, ("ok" if temperature is not None else "no-temp"), issues
 
@@ -236,12 +340,13 @@ def smart_probe(device: str, realloc_max: int, pending_max: int) -> Tuple[Option
 class DiskMonitor:
     """Poll SMART data of active disks only and remember the last readings."""
 
-    def __init__(self, devices: List[str], interval: float, realloc_max: int,
-                 pending_max: int, power_interval: float) -> None:
+    def __init__(self, devices: List[str], interval: float,
+                 limits: Dict[str, int], crc_grow: bool,
+                 power_interval: float) -> None:
         self.devices = devices
         self.interval = interval
-        self.realloc_max = realloc_max
-        self.pending_max = pending_max
+        self.limits = limits
+        self.crc_grow = crc_grow
         self.power_interval = power_interval
         self.last: Dict[str, Tuple[float, float]] = {}
         self.issues: Dict[str, List[str]] = {}
@@ -268,8 +373,8 @@ class DiskMonitor:
                     self.reason[device] = check_power_state(device)
                 continue
 
-            temperature, state, issues = smart_probe(device, self.realloc_max,
-                                                     self.pending_max)
+            temperature, state, issues = smart_probe(device, self.limits,
+                                                     self.crc_grow)
             self.next_poll[device] = now + self.interval
             self.power_ts[device] = now
             self.reason[device] = state
@@ -464,8 +569,23 @@ class Controller:
         self.beep_on_ms = config.getint("alarm", "beep_on_ms", fallback=400)
         self.beep_off_ms = config.getint("alarm", "beep_off_ms", fallback=250)
         self.smart_alarm = config.getboolean("alarm", "smart", fallback=True)
-        self.smart_realloc_max = config.getint("alarm", "smart_max_realloc", fallback=20)
-        self.smart_pending_max = config.getint("alarm", "smart_max_pending", fallback=0)
+        # SMART attribute limits.  A check alarms when the raw counter exceeds
+        # the limit; 0 therefore means "any non-zero value", -1 disables it.
+        self.smart_limits = {
+            "realloc": config.getint("alarm", "smart_max_realloc", fallback=1),
+            "pending": config.getint("alarm", "smart_max_pending", fallback=0),
+            "offline": config.getint("alarm", "smart_max_offline", fallback=0),
+            "reported": config.getint("alarm", "smart_max_reported", fallback=0),
+            "timeout": config.getint("alarm", "smart_max_timeout", fallback=0),
+            "realloc_event": config.getint("alarm", "smart_max_realloc_event",
+                                           fallback=0),
+            "e2e": config.getint("alarm", "smart_max_e2e", fallback=0),
+            "wear_min": config.getint("alarm", "smart_wear_min", fallback=20),
+        }
+        # UDMA_CRC_Error_Count is cumulative: alarm when it grows, not when it
+        # exceeds an absolute limit.
+        self.smart_crc_grow = config.getboolean("alarm", "smart_crc_grow",
+                                                 fallback=True)
         self.smart_on_ms = config.getint("alarm", "smart_on_ms", fallback=800)
         self.smart_off_ms = config.getint("alarm", "smart_off_ms", fallback=300)
 
@@ -474,7 +594,7 @@ class Controller:
             item.strip() for item in disks.split(",") if item.strip()
         ]
         self.disks = DiskMonitor(self.devices, self.hdd_interval,
-                                 self.smart_realloc_max, self.smart_pending_max,
+                                 self.smart_limits, self.smart_crc_grow,
                                  self.power_interval)
 
         self.duty: Optional[int] = None

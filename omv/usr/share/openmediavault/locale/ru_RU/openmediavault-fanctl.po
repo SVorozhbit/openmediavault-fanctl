@@ -179,3 +179,30 @@ msgstr "Требовать сигнал тахометра"
 
 msgid "When disabled, software control is always engaged even if no tachometer is connected (for 4-wire fans without a tach wire); the PWM output is driven by the curves."
 msgstr "Если выключено, программное управление включается всегда, даже без подключённого тахометра (для 4-проводных вентиляторов без провода тахо); ШИМ-выход управляется по кривым."
+
+msgid "Offline_Uncorrectable limit"
+msgstr "Порог Offline_Uncorrectable"
+
+msgid "Reported_Uncorrect limit"
+msgstr "Порог Reported_Uncorrect"
+
+msgid "Command_Timeout limit"
+msgstr "Порог Command_Timeout"
+
+msgid "Reallocated_Event_Count limit"
+msgstr "Порог Reallocated_Event_Count"
+
+msgid "End-to-End_Error limit"
+msgstr "Порог End-to-End_Error"
+
+msgid "SSD wear minimum, %"
+msgstr "Минимальный остаточный ресурс SSD, %"
+
+msgid "Remaining SSD endurance in percent (100 = new). The alarm fires when it falls below this value; -1 disables the check."
+msgstr "Остаточный ресурс SSD в процентах (100 — новый). Тревога, когда он опустится ниже этого значения; -1 отключает проверку."
+
+msgid "UDMA_CRC_Error_Count growth alarm"
+msgstr "Тревога по росту UDMA_CRC_Error_Count"
+
+msgid "Alarm when the SATA CRC error counter grows between polls (cable or connector problems). The first reading only stores the baseline."
+msgstr "Тревога при росте счётчика ошибок CRC SATA между опросами (проблемы кабеля или контакта). Первое чтение только запоминает исходное значение."

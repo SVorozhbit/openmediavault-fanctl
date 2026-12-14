@@ -302,8 +302,15 @@ class OMVRpcServiceFanCtl extends \OMV\Rpc\ServiceAbstract
             "beep_on_ms" => $int($alarm, "beep_on_ms", 400),
             "beep_off_ms" => $int($alarm, "beep_off_ms", 250),
             "smart" => $this->toBool($alarm["smart"] ?? "yes"),
-            "smart_max_realloc" => $int($alarm, "smart_max_realloc", 20),
+            "smart_max_realloc" => $int($alarm, "smart_max_realloc", 1),
             "smart_max_pending" => $int($alarm, "smart_max_pending", 0),
+            "smart_max_offline" => $int($alarm, "smart_max_offline", 0),
+            "smart_max_reported" => $int($alarm, "smart_max_reported", 0),
+            "smart_max_timeout" => $int($alarm, "smart_max_timeout", 0),
+            "smart_max_realloc_event" => $int($alarm, "smart_max_realloc_event", 0),
+            "smart_max_e2e" => $int($alarm, "smart_max_e2e", 0),
+            "smart_wear_min" => $int($alarm, "smart_wear_min", 20),
+            "smart_crc_grow" => $this->toBool($alarm["smart_crc_grow"] ?? "yes"),
             "smart_on_ms" => $int($alarm, "smart_on_ms", 800),
             "smart_off_ms" => $int($alarm, "smart_off_ms", 300)
         ];
@@ -358,8 +365,16 @@ class OMVRpcServiceFanCtl extends \OMV\Rpc\ServiceAbstract
         $frequency = $number("freq_hz", 1200, 100, 8000);
         $onMs = $number("beep_on_ms", 400, 50, 5000);
         $offMs = $number("beep_off_ms", 250, 20, 5000);
-        $smartRealloc = $number("smart_max_realloc", 20, -1, 1000000);
+        // SMART attribute limits: alarm when the raw counter exceeds the
+        // limit.  0 means "any non-zero value", -1 disables the check.
+        $smartRealloc = $number("smart_max_realloc", 1, -1, 1000000);
         $smartPending = $number("smart_max_pending", 0, -1, 1000000);
+        $smartOffline = $number("smart_max_offline", 0, -1, 1000000);
+        $smartReported = $number("smart_max_reported", 0, -1, 1000000);
+        $smartTimeout = $number("smart_max_timeout", 0, -1, 1000000);
+        $smartReallocEvent = $number("smart_max_realloc_event", 0, -1, 1000000);
+        $smartE2e = $number("smart_max_e2e", 0, -1, 1000000);
+        $smartWearMin = $number("smart_wear_min", 20, -1, 100);
         $smartOn = $number("smart_on_ms", 800, 50, 5000);
         $smartOff = $number("smart_off_ms", 300, 20, 5000);
 
@@ -394,6 +409,13 @@ class OMVRpcServiceFanCtl extends \OMV\Rpc\ServiceAbstract
             . "smart = " . $flag("smart") . "\n"
             . "smart_max_realloc = " . $smartRealloc . "\n"
             . "smart_max_pending = " . $smartPending . "\n"
+            . "smart_max_offline = " . $smartOffline . "\n"
+            . "smart_max_reported = " . $smartReported . "\n"
+            . "smart_max_timeout = " . $smartTimeout . "\n"
+            . "smart_max_realloc_event = " . $smartReallocEvent . "\n"
+            . "smart_max_e2e = " . $smartE2e . "\n"
+            . "smart_wear_min = " . $smartWearMin . "\n"
+            . "smart_crc_grow = " . $flag("smart_crc_grow") . "\n"
             . "smart_on_ms = " . $smartOn . "\n"
             . "smart_off_ms = " . $smartOff . "\n";
 

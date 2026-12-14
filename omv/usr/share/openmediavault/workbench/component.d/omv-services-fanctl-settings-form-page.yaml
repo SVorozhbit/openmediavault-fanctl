@@ -167,7 +167,7 @@ data:
         name: smart_max_realloc
         label: _("Reallocated_Sector_Ct limit")
         hint: "-1 disables this check"
-        value: 20
+        value: 1
         validators:
           required: true
           min: -1
@@ -181,6 +181,65 @@ data:
           required: true
           min: -1
           max: 1000000
+      - type: numberInput
+        name: smart_max_offline
+        label: _("Offline_Uncorrectable limit")
+        hint: "-1 disables this check"
+        value: 0
+        validators:
+          required: true
+          min: -1
+          max: 1000000
+      - type: numberInput
+        name: smart_max_reported
+        label: _("Reported_Uncorrect limit")
+        hint: "-1 disables this check"
+        value: 0
+        validators:
+          required: true
+          min: -1
+          max: 1000000
+      - type: numberInput
+        name: smart_max_timeout
+        label: _("Command_Timeout limit")
+        hint: "-1 disables this check"
+        value: 0
+        validators:
+          required: true
+          min: -1
+          max: 1000000
+      - type: numberInput
+        name: smart_max_realloc_event
+        label: _("Reallocated_Event_Count limit")
+        hint: "-1 disables this check"
+        value: 0
+        validators:
+          required: true
+          min: -1
+          max: 1000000
+      - type: numberInput
+        name: smart_max_e2e
+        label: _("End-to-End_Error limit")
+        hint: "-1 disables this check"
+        value: 0
+        validators:
+          required: true
+          min: -1
+          max: 1000000
+      - type: numberInput
+        name: smart_wear_min
+        label: _("SSD wear minimum, %")
+        hint: _("Remaining SSD endurance in percent (100 = new). The alarm fires when it falls below this value; -1 disables the check.")
+        value: 20
+        validators:
+          required: true
+          min: -1
+          max: 100
+      - type: checkbox
+        name: smart_crc_grow
+        label: _("UDMA_CRC_Error_Count growth alarm")
+        hint: _("Alarm when the SATA CRC error counter grows between polls (cable or connector problems). The first reading only stores the baseline.")
+        value: true
       - type: numberInput
         name: smart_on_ms
         label: _("SMART siren on time, ms")

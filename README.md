@@ -29,7 +29,10 @@ without loading any kernel module.
 * **Thermal alarm** — PC speaker siren when the CPU or any disk exceeds a
   configurable threshold, with a distinct long-beep pattern.
 * **SMART alarm** — `SMART FAILED`, any `FAILING_NOW` attribute, or configurable
-  limits on `Reallocated_Sector_Ct` / `Current_Pending_Sector`.
+  limits on the key ATA attributes: `Reallocated_Sector_Ct`,
+  `Current_Pending_Sector`, `Offline_Uncorrectable`, `Reported_Uncorrect`,
+  `Command_Timeout`, `Reallocated_Event_Count`, `End-to-End_Error`; growth of
+  `UDMA_CRC_Error_Count` (cable problems) and remaining SSD endurance.
 * **Standby-safe disk polling** — SMART is queried only for disks that are
   already doing I/O; sleeping disks are never woken up and are reported as
   `(sleeping)`.
@@ -187,8 +190,15 @@ freq_hz = 500
 beep_on_ms = 500
 beep_off_ms = 250
 smart = yes
-smart_max_realloc = 20
+smart_max_realloc = 1
 smart_max_pending = 0
+smart_max_offline = 0
+smart_max_reported = 0
+smart_max_timeout = 0
+smart_max_realloc_event = 0
+smart_max_e2e = 0
+smart_wear_min = 20
+smart_crc_grow = yes
 smart_on_ms = 800
 smart_off_ms = 300
 ```
@@ -294,7 +304,10 @@ helper с блокировкой и **без единого kernel-модуля*
 * **Тепловая тревога** — сирена через системный PC-спикер при перегреве CPU или
   диска, для SMART-событий отдельный «длинный» звуковой паттерн.
 * **Тревога по SMART** — `SMART FAILED`, атрибуты `FAILING_NOW`, настраиваемые
-  пороги `Reallocated_Sector_Ct` и `Current_Pending_Sector`.
+  пороги ключевых ATA-атрибутов: `Reallocated_Sector_Ct`,
+  `Current_Pending_Sector`, `Offline_Uncorrectable`, `Reported_Uncorrect`,
+  `Command_Timeout`, `Reallocated_Event_Count`, `End-to-End_Error`; рост
+  `UDMA_CRC_Error_Count` (проблемы кабеля) и остаточный ресурс SSD.
 * **Спящие диски не будятся** — SMART читается только у дисков, которые уже
   работают; состояние сна определяется через `hdparm -C`.
 * **Отказоустойчивость** — при любой фатальной ошибке возвращается штатный
