@@ -599,6 +599,11 @@ class Controller:
 
         self.duty: Optional[int] = None
         self.last_change = 0.0
+        # Temperatures actually used for the curves.  A rise is followed at
+        # once, a fall only after the hysteresis; this prevents the duty from
+        # flapping between two bands when the temperature sits on a threshold.
+        self.effective_cpu: Optional[float] = None
+        self.effective_disk: Optional[float] = None
         self.controlling = False
         self.lost_polls = 0
         self.alarm = False
@@ -705,20 +710,33 @@ class Controller:
         if override is not None:
             wanted = int(override.get("duty", 0)) & 0xFF
         else:
-            rising = 0
-            falling = 0
-            if cpu_max is not None:
-                rising = max(rising, duty_for(cpu_max, self.curve))
-                falling = max(falling, duty_for(cpu_max - self.hysteresis, self.curve))
-            if disk_max is not None:
-                rising = max(rising, duty_for(disk_max, self.curve_disk))
-                falling = max(falling, duty_for(disk_max - self.hysteresis, self.curve_disk))
-            if self.duty is None or rising > self.duty:
-                wanted = rising
-            elif falling < self.duty:
-                wanted = falling
-            else:
-                wanted = self.duty
+            # Apply the hysteresis to the temperature, not to the duty.  A
+            # rising temperature is followed immediately; a falling one is
+            # ignored until it has dropped by the hysteresis below the last
+            # used value.  The previous implementation compared the curve
+            # value at (temp - hysteresis) with the current duty on every
+            # poll, which made the duty oscillate between two bands when the
+            # temperature sat exactly on a threshold: e.g. with
+            # curve_disk 40:0x00,43:0x40 at 40.0 C the "rising" value is 0x40
+            # while "falling" is 0x00, so the fan switched 0 <-> 25 % every
+            # min_change_interval forever.
+            def effective(previous, current):
+                if current is None:
+                    return previous
+                if previous is None or current >= previous:
+                    return current
+                if current <= previous - self.hysteresis:
+                    return current
+                return previous
+
+            self.effective_cpu = effective(self.effective_cpu, cpu_max)
+            self.effective_disk = effective(self.effective_disk, disk_max)
+            wanted = 0
+            if self.effective_cpu is not None:
+                wanted = max(wanted, duty_for(self.effective_cpu, self.curve))
+            if self.effective_disk is not None:
+                wanted = max(wanted, duty_for(self.effective_disk,
+                                              self.curve_disk))
             if (self.duty is not None and wanted != self.duty and not force
                     and not bypass_limits
                     and time.time() - self.last_change < self.min_change_interval):
