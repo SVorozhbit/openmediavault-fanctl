@@ -397,11 +397,18 @@ class DiskMonitor:
         now = time.time()
         for device in self.devices:
             temperature, timestamp = self.last.get(device, (None, 0))
+            state = self.reason.get(device, "unknown")
+            # A sleeping disk has no readable temperature.  Its last measured
+            # value is stale (a spun-down disk only cools down), so it must
+            # not drive the fan curve or the thermal alarm; otherwise an HDD
+            # that went to standby at 42 C keeps the fan at 25 % forever.
+            if state == "standby":
+                temperature = None
             result.append({
                 "dev": os.path.basename(device),
                 "temp": temperature,
                 "age": int(now - timestamp) if timestamp else None,
-                "state": self.reason.get(device, "unknown"),
+                "state": state,
                 "health": "bad" if self.issues.get(device) else "ok",
                 "issues": self.issues.get(device, []),
             })
